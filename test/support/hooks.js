@@ -6,6 +6,7 @@ import {
   startBrowserStackLocal,
   stopBrowserStackLocal
 } from './browserstack.js'
+import { isLocalStack } from './base-url.js'
 import { cleanUpDefraIdUser } from './defra-id/index.js'
 
 // Scenarios run in parallel workers and the global hooks run once per worker
@@ -17,12 +18,17 @@ BeforeAll({ timeout: 120_000 }, async function () {
 })
 
 Before({ timeout: 120_000 }, async function ({ pickle }) {
+  const tags = pickle.tags.map(({ name }) => name)
+  if (tags.includes('@local-stack') && !isLocalStack) return 'skipped'
   // Recorded before any quote email is sent, so the email lookup can ignore
   // older emails (reused NRL references across runs share the Notify account).
   this.scenarioStartedAt = new Date().toISOString()
   await this.openBrowser(pickle.name)
-  await this.pageObjects.analyticsInternalPage.open()
-  await this.pageObjects.analyticsInternalPage.disableAnalytics()
+  // The analytics setting is the frontend's; the admin app has none.
+  if (!tags.includes('@admin')) {
+    await this.pageObjects.analyticsInternalPage.open()
+    await this.pageObjects.analyticsInternalPage.disableAnalytics()
+  }
 })
 
 After({ timeout: 30_000 }, async function (scenario) {

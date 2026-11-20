@@ -219,6 +219,7 @@ test/
     page.js           # Base page with pageHeading locator
     home.page.js      # HomePage — open()
   support/
+    fake-sscl.js      # Control API of the local fake SSCL: clear its fault, wait for a file to arrive
     defra-id/         # Sign-in for scenarios that need it: index.js picks stub or real; stub/ and real/ hold each flow
     world.js          # Cucumber World: launches browser, exposes this.page + this.pageObjects
     hooks.js          # Before/After lifecycle; screenshot on failure; FAILED file on suite failure
@@ -227,21 +228,27 @@ cucumber.js           # Cucumber profile configuration
 
 ## Environment variables
 
-| Variable             | Default                 | Description                                                                                                                                                                                              |
-| -------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ENVIRONMENT`        | —                       | CDP environment name (e.g. `dev`, `test`). Constructs the CDP cloud URL — takes highest priority.                                                                                                        |
-| `BASE_URL`           | `http://localhost:3000` | Full base URL override. Used when `ENVIRONMENT` is not set.                                                                                                                                              |
-| `ADMIN_BASE_URL`     | `http://localhost:3002` | The admin frontend, where the request to use journeys check the saved quote. Used when `ENVIRONMENT` is not set. The check runs locally and in `test` only, the environments where admin sign-in is off. |
-| `BROWSER`            | `chromium`              | Browser engine to use. Accepted values: `chromium`, `firefox`, `webkit`. Defaults to `chromium`.                                                                                                         |
-| `PARALLEL_WORKERS`   | `3`                     | Number of scenarios to run in parallel (ignored for BrowserStack, which runs serially).                                                                                                                  |
-| `E2E_HEADFUL`        | `false`                 | Set to `true` to run with a visible browser window. Always true under `test:localstack` and `test:e2e:debug`.                                                                                            |
-| `NRF_FRONTEND`       | `latest`                | Docker image tag for nrf-frontend used in localstack mode.                                                                                                                                               |
-| `NRF_BACKEND`        | `latest`                | Docker image tag for nrf-backend used in localstack mode.                                                                                                                                                |
-| `NRF_ADMIN_FRONTEND` | `latest`                | Docker image tag for nrf-admin-frontend used in localstack mode.                                                                                                                                         |
-| `NOTIFY_API_KEY`     | <secret>                | API key for test to access Notify sent emails. Get from another team dev, or CDP secrets                                                                                                                 |
-| `DEFRA_ID_MODE`      | `real`                  | `stub` signs in through the defra-id-stub; `real` through the non-prod Defra ID. See below.                                                                                                              |
+| Variable             | Default                 | Description                                                                                                                                                                                                                                              |
+| -------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ENVIRONMENT`        | —                       | CDP environment name (e.g. `dev`, `test`). Constructs the CDP cloud URL — takes highest priority.                                                                                                                                                        |
+| `BASE_URL`           | `http://localhost:3000` | Full base URL override. Used when `ENVIRONMENT` is not set.                                                                                                                                                                                              |
+| `ADMIN_BASE_URL`     | `http://localhost:3002` | The admin frontend, where the request to use journeys check the saved quote. Used when `ENVIRONMENT` is not set. The check runs locally and in `test` only, the environments where admin sign-in is off. Also used by the `@local-stack` SSCL scenarios. |
+| `BROWSER`            | `chromium`              | Browser engine to use. Accepted values: `chromium`, `firefox`, `webkit`. Defaults to `chromium`.                                                                                                                                                         |
+| `PARALLEL_WORKERS`   | `3`                     | Number of scenarios to run in parallel (ignored for BrowserStack, which runs serially).                                                                                                                                                                  |
+| `E2E_HEADFUL`        | `false`                 | Set to `true` to run with a visible browser window. Always true under `test:localstack` and `test:e2e:debug`.                                                                                                                                            |
+| `NRF_FRONTEND`       | `latest`                | Docker image tag for nrf-frontend used in localstack mode.                                                                                                                                                                                               |
+| `NRF_BACKEND`        | `latest`                | Docker image tag for nrf-backend used in localstack mode.                                                                                                                                                                                                |
+| `NRF_ADMIN_FRONTEND` | `latest`                | Docker image tag for nrf-admin-frontend used in localstack mode.                                                                                                                                                                                         |
+| `NOTIFY_API_KEY`     | <secret>                | API key for test to access Notify sent emails. Get from another team dev, or CDP secrets                                                                                                                                                                 |
+| `DEFRA_ID_MODE`      | `real`                  | `stub` signs in through the defra-id-stub; `real` through the non-prod Defra ID. See below.                                                                                                                                                              |
+| `LOCAL_STACK`        | —                       | `true` runs the `@local-stack` scenarios, against the nrf-solution Tilt stack (see below).                                                                                                                                                               |
+| `FAKE_SSCL_URL`      | `http://localhost:3020` | The fake SSCL's control API, for `@local-stack` scenarios. Local stack only.                                                                                                                                                                             |
 
 ---
+
+### Local-stack scenarios
+
+Scenarios tagged `@local-stack` need services that exist only in the nrf-solution Tilt stack, and run only with `LOCAL_STACK=true` and no `ENVIRONMENT`; otherwise they are skipped, as in CI, whose compose stack doesn't have those services. Running them from the nrf-solution Tilt stack sets `LOCAL_STACK`. `@admin` scenarios drive the admin app (`ADMIN_BASE_URL`), which the local stack runs without sign-in, and skip the frontend's analytics set-up. Today that is `test/features/admin/sscl-file-exchange.feature`, which presses the SSCL test button and checks the fake SSCL (`FAKE_SSCL_URL`) accepted the file.
 
 ### Defra ID sign-in modes
 
