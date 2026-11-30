@@ -12,7 +12,9 @@ class EnterAddressPage extends Page {
   // Who the signed-in user is acting for, shown only when Defra ID asked them
   // to choose between several organisation links
   get organisationHeading() {
-    return this.page.getByRole('region', { name: 'Organisation' })
+    return this.page.getByRole('region', {
+      name: 'Change who you are representing'
+    })
   }
 
   get changeWhoYouAreRepresentingLink() {
