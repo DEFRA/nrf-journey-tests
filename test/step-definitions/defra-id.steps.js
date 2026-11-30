@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { Given, When, Then } from '@cucumber/cucumber'
 import {
   chooseOrganisation,
@@ -71,41 +72,18 @@ Then(
   'I should be signed in and can enter my address',
   /** @this {PlaywrightWorld} */
   async function () {
-    const { organisationName, relationshipRole, otherRelationships } =
-      this.defraIdUser
+    await expectEnterAddressPage({
+      world: this,
+      organisationName: this.defraIdUser.organisationName
+    })
+  }
+)
 
-    // The change alias of the enter address page serves the same form
-    await this.page.waitForURL((url) =>
-      [
-        '/request-to-use/enter-address',
-        '/request-to-use/change/enter-address'
-      ].includes(url.pathname)
-    )
-    const headingText = !organisationName
-      ? 'What is your address?'
-      : relationshipRole === 'Agent'
-        ? `What are the details for ${organisationName}?`
-        : `What is the address for ${organisationName}?`
-    const heading = this.page.locator('h1', { hasText: headingText })
-    await waitForVisible(this.page, heading, 'the enter address heading')
-
-    // The page says who a user with several organisation links chose to act
-    // for, and offers to change it
-    if (otherRelationships?.length) {
-      const { enterAddressPage } = this.pageObjects
-      await waitForVisible(
-        this.page,
-        enterAddressPage.organisationHeading.filter({
-          hasText: organisationName
-        }),
-        'the organisation the user is representing'
-      )
-      await waitForVisible(
-        this.page,
-        enterAddressPage.changeWhoYouAreRepresentingLink,
-        'the link to change who they are representing'
-      )
-    }
+Then(
+  'I should be signed in as {string} and can enter my address',
+  /** @this {PlaywrightWorld} */
+  async function (organisationName) {
+    await expectEnterAddressPage({ world: this, organisationName })
   }
 )
 
@@ -145,3 +123,54 @@ Then(
     })
   }
 )
+
+/**
+ * Waits until the enter address page is showing for one of the Defra ID
+ * user's organisation links.
+ * @param {object} params
+ * @param {PlaywrightWorld} params.world
+ * @param {string} [params.organisationName] - the link signed in as; left out for an individual
+ */
+async function expectEnterAddressPage({ world, organisationName }) {
+  const { page, pageObjects, defraIdUser } = world
+  const links = [defraIdUser, ...(defraIdUser.otherRelationships ?? [])]
+  const link = links.find((item) => item.organisationName === organisationName)
+  assert(
+    link,
+    `"${organisationName}" is not one of the Defra ID user's organisation links`
+  )
+  const { relationshipRole } = link
+
+  // The change alias of the enter address page serves the same form
+  await page.waitForURL((url) =>
+    [
+      '/request-to-use/enter-address',
+      '/request-to-use/change/enter-address'
+    ].includes(url.pathname)
+  )
+  const headingText = !organisationName
+    ? 'What is your address?'
+    : relationshipRole === 'Agent'
+      ? `What are the details for ${organisationName}?`
+      : `What is the address for ${organisationName}?`
+  const heading = page.locator('h1', { hasText: headingText })
+  await waitForVisible(page, heading, 'the enter address heading')
+
+  // The page says who a user with several organisation links chose to act
+  // for, and offers to change it
+  if (links.length > 1) {
+    const { enterAddressPage } = pageObjects
+    await waitForVisible(
+      page,
+      enterAddressPage.organisationHeading.filter({
+        hasText: organisationName
+      }),
+      'the organisation the user is representing'
+    )
+    await waitForVisible(
+      page,
+      enterAddressPage.changeWhoYouAreRepresentingLink,
+      'the link to change who they are representing'
+    )
+  }
+}

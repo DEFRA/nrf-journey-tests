@@ -154,6 +154,9 @@ Feature: Request to use journey
     And I choose "IVY HOUSEBUILDERS LIMITED" on the organisation picker
     Then I should be signed in and can enter my address
     When I choose to change who I am representing
+    And I choose "Argent Agents" on the organisation picker
+    Then I should be signed in as "Argent Agents" and can enter my address
+    When I choose to change who I am representing
     And I choose "IVY HOUSEBUILDERS LIMITED" on the organisation picker
     Then I should be signed in and can enter my address
     When I enter the developer details
