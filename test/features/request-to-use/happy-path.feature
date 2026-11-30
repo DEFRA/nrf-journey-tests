@@ -44,9 +44,10 @@ Feature: Request to use journey
       | Housing                                            | Yes                                       | no          |
       | Number of housing units                            | 10                                        | no          |
       | Red line boundary                                  | Added                                     | no          |
-      | Email address                                      | nrfjourneytests@gmail.com                 | no          |
+      | Email address                                      | my Defra ID email address                 | no          |
     When I follow the "review your quote" link
     Then I should be taken to "/request-to-use/review-quote-details"
+    And I should see "my Defra ID email address" for "Email address" on the review and amend quote details page
     When I navigate back in the browser
     Then I should be taken to the check your answers page
     When I follow the "Delete quote details" link
@@ -134,7 +135,7 @@ Feature: Request to use journey
       | Housing                                      | Yes                        | no          |
       | Number of housing units                      | 10                         | no          |
       | Red line boundary                            | Added                      | no          |
-      | Email address                                | nrfjourneytests@gmail.com  | no          |
+      | Email address                                | my Defra ID email address  | no          |
     When I confirm the declaration
     Then I should see the your details have been submitted page
 
@@ -186,6 +187,6 @@ Feature: Request to use journey
       | Housing                                      | Yes                                             | no          |
       | Number of housing units                      | 10                                              | no          |
       | Red line boundary                            | Added                                           | no          |
-      | Email address                                | nrfjourneytests@gmail.com                       | no          |
+      | Email address                                | my Defra ID email address                       | no          |
     When I confirm the declaration
     Then I should see the your details have been submitted page
