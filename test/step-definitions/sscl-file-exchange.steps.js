@@ -60,7 +60,9 @@ Then(
       match,
       `Expected the "test file sent" banner, but it said: "${text}"`
     )
-    await waitForVisible(this.page, successBanner, 'the success banner')
+    await waitForVisible(this.page, successBanner, 'the success banner', {
+      timeoutMs: 1000
+    })
     this.ssclTestFilename = match[1]
   }
 )

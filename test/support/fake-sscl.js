@@ -3,13 +3,18 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { fakeSsclUrl } from './base-url.js'
 
 const pollMs = 500
-const receiveTimeoutMs = 30_000
+// Over the 30s the fake SSCL's slow-reply fault can hold it up for
+const receiveTimeoutMs = 45_000
 const requestTimeoutMs = 5000
 // Clearing the pull folder opens an SFTP connection and removes each file
 const clearTimeoutMs = 20_000
 
 /**
- * @typedef {{ filename: string, accepted: boolean, problems: string[] }} FakeSsclRecord
+ * A file the fake SSCL has received.
+ * @typedef {object} FakeSsclRecord
+ * @property {string} filename
+ * @property {boolean} accepted
+ * @property {string[]} problems
  */
 
 /**
@@ -23,21 +28,17 @@ async function request({ path, method = 'GET', timeoutMs = requestTimeoutMs }) {
       method,
       signal: AbortSignal.timeout(timeoutMs)
     })
+    if (response.ok) {
+      return await response.json()
+    }
   } catch (error) {
-    assert.notEqual(
-      error.name,
-      'TimeoutError',
-      `${method} ${path} on the fake SSCL took over ${timeoutMs / 1000}s`
-    )
     assert.fail(
-      `The fake SSCL is not reachable at ${fakeSsclUrl} (${error.cause?.code ?? error.name}). Is the local stack up (tilt up), with the fake-sscl service healthy?`
+      error.name === 'TimeoutError'
+        ? `${method} ${path} on the fake SSCL took over ${timeoutMs / 1000}s`
+        : `The fake SSCL is not reachable at ${fakeSsclUrl} (${error.cause?.code ?? error.message}). Is the local stack up (tilt up), with the fake-sscl service healthy?`
     )
   }
-  assert.ok(
-    response.ok,
-    `${method} ${path} on the fake SSCL returned ${response.status}`
-  )
-  return response.json()
+  assert.fail(`${method} ${path} on the fake SSCL returned ${response.status}`)
 }
 
 /**

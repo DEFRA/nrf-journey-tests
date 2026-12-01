@@ -219,7 +219,7 @@ test/
     page.js           # Base page with pageHeading locator
     home.page.js      # HomePage — open()
   support/
-    fake-sscl.js      # Control API of the local fake SSCL: clear its fault, wait for a file to arrive
+    fake-sscl.js      # Control API of the local fake SSCL: clear its fault and replies, wait for a file to arrive
     defra-id/         # Sign-in for scenarios that need it: index.js picks stub or real; stub/ and real/ hold each flow
     world.js          # Cucumber World: launches browser, exposes this.page + this.pageObjects
     hooks.js          # Before/After lifecycle; screenshot on failure; FAILED file on suite failure
