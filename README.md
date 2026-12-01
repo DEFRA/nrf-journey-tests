@@ -248,7 +248,7 @@ cucumber.js           # Cucumber profile configuration
 
 ### Local-stack scenarios
 
-Scenarios tagged `@local-stack` need services that exist only in the nrf-solution Tilt stack, and run only with `LOCAL_STACK=true` and no `ENVIRONMENT`; otherwise they are skipped, as in CI, whose compose stack doesn't have those services. Running them from the nrf-solution Tilt stack sets `LOCAL_STACK`. `@admin` scenarios drive the admin app (`ADMIN_BASE_URL`), which the local stack runs without sign-in, and skip the frontend's analytics set-up. Today that is `test/features/admin/sscl-file-exchange.feature`, which presses the SSCL test button and checks the fake SSCL (`FAKE_SSCL_URL`) accepted the file.
+Scenarios tagged `@local-stack` need services that exist only in the nrf-solution Tilt stack, and run only with `LOCAL_STACK=true` and no `ENVIRONMENT`; otherwise they are skipped, as in CI, whose compose stack doesn't have those services. nrf-solution's `run-journey-tests.sh`, which its Tilt button runs, sets `LOCAL_STACK`. `@admin` scenarios drive the admin app (`ADMIN_BASE_URL`), which the local stack runs without sign-in, and skip the frontend's analytics set-up. Today that is `test/features/admin/sscl-file-exchange.feature`, which presses the SSCL test button and checks the fake SSCL (`FAKE_SSCL_URL`) accepted the file. It first clears the fake SSCL's fault and pull folder.
 
 ### Defra ID sign-in modes
 

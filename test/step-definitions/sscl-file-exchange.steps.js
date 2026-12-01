@@ -8,15 +8,15 @@ import { waitForVisible } from '../support/wait-for-visible.js'
 
 /** @typedef {import('../support/world.js').PlaywrightWorld} PlaywrightWorld */
 
-// The backend pushes a file, lists the push folder and pulls, one SFTP
-// connection each through the proxy, so a send takes a few seconds.
+// A send takes a few seconds, but the backend makes three SFTP connections and
+// spends up to a minute pulling whatever is waiting.
 const sendTimeoutMs = 90_000
 
 const sentBanner =
-  /SSCL test file (rainv_NRL(?:INV|CUST)_\d{14}\.dat\.pgp) sent to SSCL\. \d+ files? received and verified\./
+  /SSCL test file (rainv_NRLINV_\d{14}\.dat\.pgp) sent to SSCL\. \d+ files? received and verified\./
 
 Given(
-  'the fake SSCL has no fault set and no files waiting',
+  'the fake SSCL has no fault set and no replies waiting',
   { timeout: 30_000 },
   async function () {
     await resetFakeSscl()
@@ -49,16 +49,18 @@ Then(
   { timeout: sendTimeoutMs },
   /** @this {PlaywrightWorld} */
   async function () {
-    const { successBanner } = this.pageObjects.ssclFileExchangePage
-    await waitForVisible(this.page, successBanner, 'the success banner', {
+    const { banner, successBanner } = this.pageObjects.ssclFileExchangePage
+    // Any banner, so a send that fails is reported at once with its message
+    await waitForVisible(this.page, banner, 'a banner', {
       timeoutMs: sendTimeoutMs - 10_000
     })
-    const text = (await successBanner.textContent()).replace(/\s+/g, ' ').trim()
+    const text = (await banner.textContent()).replaceAll(/\s+/g, ' ').trim()
     const match = sentBanner.exec(text)
     assert.ok(
       match,
       `Expected the "test file sent" banner, but it said: "${text}"`
     )
+    await waitForVisible(this.page, successBanner, 'the success banner')
     this.ssclTestFilename = match[1]
   }
 )

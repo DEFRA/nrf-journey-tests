@@ -1,20 +1,34 @@
 import assert from 'node:assert/strict'
+import { setTimeout as wait } from 'node:timers/promises'
 import { fakeSsclUrl } from './base-url.js'
 
 const pollMs = 500
+const receiveTimeoutMs = 30_000
 const requestTimeoutMs = 5000
+// Clearing the pull folder opens an SFTP connection and removes each file
+const clearTimeoutMs = 20_000
 
 /**
- * @param {{ path: string, method?: string }} params
+ * @typedef {{ filename: string, accepted: boolean, problems: string[] }} FakeSsclRecord
  */
-async function request({ path, method = 'GET' }) {
+
+/**
+ * @param {{ path: string, method?: string, timeoutMs?: number }} params
+ * @returns {Promise<any>}
+ */
+async function request({ path, method = 'GET', timeoutMs = requestTimeoutMs }) {
   let response
   try {
     response = await fetch(`${fakeSsclUrl}${path}`, {
       method,
-      signal: AbortSignal.timeout(requestTimeoutMs)
+      signal: AbortSignal.timeout(timeoutMs)
     })
   } catch (error) {
+    assert.notEqual(
+      error.name,
+      'TimeoutError',
+      `${method} ${path} on the fake SSCL took over ${timeoutMs / 1000}s`
+    )
     assert.fail(
       `The fake SSCL is not reachable at ${fakeSsclUrl} (${error.cause?.code ?? error.name}). Is the local stack up (tilt up), with the fake-sscl service healthy?`
     )
@@ -32,28 +46,29 @@ async function request({ path, method = 'GET' }) {
  */
 export async function resetFakeSscl() {
   await request({ path: '/fault', method: 'PUT' })
-  await request({ path: '/pull-folder', method: 'DELETE' })
+  await request({
+    path: '/pull-folder',
+    method: 'DELETE',
+    timeoutMs: clearTimeoutMs
+  })
 }
 
 /**
- * Waits for the fake SSCL to receive a file and returns its record.
  * @param {string} filename
- * @param {{ timeoutMs?: number }} [options]
+ * @returns {Promise<FakeSsclRecord>}
  */
-export async function waitForFakeSsclToReceive(
-  filename,
-  { timeoutMs = 30_000 } = {}
-) {
-  const stopAt = Date.now() + timeoutMs
+export async function waitForFakeSsclToReceive(filename) {
+  const stopAt = Date.now() + receiveTimeoutMs
   while (Date.now() < stopAt) {
+    /** @type {FakeSsclRecord[]} */
     const records = await request({ path: '/received' })
     const record = records.find((entry) => entry.filename === filename)
     if (record) {
       return record
     }
-    await new Promise((resolve) => setTimeout(resolve, pollMs))
+    await wait(pollMs)
   }
   assert.fail(
-    `The fake SSCL did not receive ${filename} within ${timeoutMs / 1000}s`
+    `The fake SSCL did not receive ${filename} within ${receiveTimeoutMs / 1000}s`
   )
 }
