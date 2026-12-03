@@ -190,3 +190,50 @@ Feature: Request to use journey
       | Email address                                | my Defra ID email address                       | no          |
     When I confirm the declaration
     Then I should see the your details have been submitted page
+
+  Scenario: Developer is asked about their updated email address before entering their address
+    Given I have a Defra ID account as an employee
+    And I have created a quote for Nature Restoration Levy
+
+    And I am on the review and amend quote details page for my quote
+    And I note the number of housing units
+    When I continue
+    Then I should see the levy amounts for my number of housing units
+    When I accept the levy amount
+    And I say the development is not an amendment
+    And I request to use the levy for "The business or organisation you work for"
+    And I continue from the "You'll need to create or join a Defra account for your business or organisation" page
+    And I sign in to Defra ID and am asked about my email address
+    Then I should be asked about my updated email address
+    And nothing is selected on the updated email address page
+    When I continue with this email address
+    Then I should be signed in and can enter my address
+    When I navigate back in the browser
+    Then I should be asked about my updated email address
+    And the option to continue with this email address is already selected
+
+  # The stub signs the user out and back into the service; the real Defra ID
+  # lands on its own page after signing out
+  @stub
+  Scenario: Signing in again asks the next account too, unless its email address matches the quote
+    Given I have a Defra ID account as an employee
+    And I have another Defra ID account as an employee
+    And I have a Defra ID account with the email address of my quote
+    And I have created a quote for Nature Restoration Levy
+
+    And I am on the review and amend quote details page for my quote
+    And I note the number of housing units
+    When I continue
+    Then I should see the levy amounts for my number of housing units
+    When I accept the levy amount
+    And I say the development is not an amendment
+    And I request to use the levy for "The business or organisation you work for"
+    And I continue from the "You'll need to create or join a Defra account for your business or organisation" page
+    And I sign in to Defra ID and am asked about my email address
+    When I choose to sign in again with a different email address
+    And I sign in to Defra ID with my other account
+    Then I should be asked about my updated email address
+    And nothing is selected on the updated email address page
+    When I choose to sign in again with a different email address
+    And I sign in to Defra ID with my matching account
+    Then I should be signed in and can enter my address

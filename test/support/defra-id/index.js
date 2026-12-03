@@ -6,6 +6,7 @@ import { getDefraIdUser } from './users.js'
 import { registerStubUser, expireStubUser } from './stub/api.js'
 import { signInWithStub } from './stub/sign-in.js'
 import { signInWithRealDefraId } from './real/sign-in.js'
+import { clickContinue } from '../click-continue.js'
 
 const mode = process.env.DEFRA_ID_MODE || 'real'
 if (mode !== 'real' && mode !== 'stub') {
@@ -20,38 +21,56 @@ export const isStubMode = mode === 'stub'
 // (non-prod)" Confluence page). Not a secret.
 const DEFAULT_USER_PASSWORD = 'P4ssw0rd!$'
 
+const REQUEST_TO_USE_PREFIX = '/request-to-use/'
+const CHECK_EMAIL_PATH = '/request-to-use/check-email'
+const REDIRECT_TIMEOUT_MS = 60_000
+
 /**
- * Chooses the Defra ID user for this scenario and stores it on the world.
+ * Prepares a Defra ID account for the scenario. It becomes `world.defraIdUser`,
+ * the account the scenario signs in with, unless `name` is given: a named
+ * account is kept aside for a scenario that signs in with more than one.
  * In stub mode it registers the user with the stub, so call it before the
  * browser navigates to the sign-in page (the stub lists users when it renders).
+ * `email` is for stub mode only, where an account can have any email address.
  * @param {object} options
  * @param {PlaywrightWorld} options.world
  * @param {import('./users.js').DefraIdUserType} options.userType
+ * @param {string} [options.email]
+ * @param {string} [options.name]
  */
-export async function prepareDefraIdUser({ world, userType }) {
+export async function prepareDefraIdUser({ world, userType, email, name }) {
   const user = getDefraIdUser(userType)
-  let email
+  let accountEmail
   if (isStubMode) {
-    const stubUser = await registerStubUser(user)
-    world.stubUserId = stubUser.userId
-    email = stubUser.email
+    const stubUser = await registerStubUser(user, { email })
+    world.stubUserIds = [...(world.stubUserIds ?? []), stubUser.userId]
+    accountEmail = stubUser.email
   } else {
-    email = process.env[user.emailEnvVar] || user.realEmail
+    accountEmail = process.env[user.emailEnvVar] || user.realEmail
   }
-  world.defraIdUser = { ...user, email }
+  const account = { ...user, email: accountEmail }
+
+  if (name) {
+    world.defraIdAccounts = { ...world.defraIdAccounts, [name]: account }
+  } else {
+    world.defraIdUser = account
+  }
 }
 
 /**
  * Completes sign-in on the Defra ID page the browser has been redirected to,
- * then waits for the redirect back to the service. Pass
- * `expectOrganisationPicker` for a user with several organisation links: the
- * redirect only happens once chooseOrganisation has been called.
+ * then waits for the request to use page the service sends the browser back to.
+ * A user whose Defra ID email address differs from the quote's is first asked
+ * to confirm it: that page is answered with "Continue with this email address"
+ * unless `stopAtEmailCheck` is passed. Pass `expectOrganisationPicker` for a
+ * user with several organisation links: the redirect only happens once
+ * chooseOrganisation has been called.
  * @param {PlaywrightWorld} world
- * @param {{expectOrganisationPicker?: boolean}} [options]
+ * @param {{expectOrganisationPicker?: boolean, stopAtEmailCheck?: boolean}} [options]
  */
 export async function signInToDefraId(
   world,
-  { expectOrganisationPicker = false } = {}
+  { expectOrganisationPicker = false, stopAtEmailCheck = false } = {}
 ) {
   const { page, defraIdUser } = world
   if (!defraIdUser) {
@@ -69,36 +88,94 @@ export async function signInToDefraId(
   }
 
   if (!expectOrganisationPicker) {
-    await waitForRedirectToService(page)
+    await waitForRequestToUsePage(page, { stopAtEmailCheck })
   }
 }
 
 /**
+ * Signs in, on the Defra ID sign-in page the browser is on, with an account
+ * prepared under a name (see prepareDefraIdUser). It becomes the scenario's
+ * Defra ID user.
+ * @param {PlaywrightWorld} world
+ * @param {string} name
+ * @param {{stopAtEmailCheck?: boolean}} [options]
+ */
+export async function signInWithNamedAccount(world, name, options) {
+  const account = world.defraIdAccounts?.[name]
+  if (!account) {
+    throw new Error(`No Defra ID account named "${name}": prepare it first`)
+  }
+
+  world.defraIdUser = account
+  await signInToDefraId(world, options)
+}
+
+/**
  * Chooses an organisation on the Defra ID organisation picker, then waits for
- * the redirect back to the service.
+ * the request to use page the service sends the browser back to.
  * @param {PlaywrightWorld} world
  * @param {string} organisationName
+ * @param {{stopAtEmailCheck?: boolean}} [options]
  */
-export async function chooseOrganisation(world, organisationName) {
+export async function chooseOrganisation(
+  world,
+  organisationName,
+  { stopAtEmailCheck = false } = {}
+) {
   const { page } = world
   await page.getByRole('radio', { name: organisationName }).check()
   await page.getByRole('button', { name: 'Continue' }).click()
-  await waitForRedirectToService(page)
+  await waitForRequestToUsePage(page, { stopAtEmailCheck })
 }
 
-async function waitForRedirectToService(page) {
+async function waitForRequestToUsePage(page, { stopAtEmailCheck }) {
+  // The OAuth callback is on the service's origin too, so wait for the page
+  // it goes on to
+  await page.waitForURL(
+    (url) => url.pathname.startsWith(REQUEST_TO_USE_PREFIX),
+    {
+      timeout: REDIRECT_TIMEOUT_MS
+    }
+  )
+
+  if (!stopAtEmailCheck) {
+    await continueWithEmailIfAsked(page)
+  }
+}
+
+async function continueWithEmailIfAsked(page) {
+  if (new URL(page.url()).pathname !== CHECK_EMAIL_PATH) {
+    return
+  }
+
+  await page.getByRole('radio', { name: /^Continue with / }).check()
+  await clickContinue(page)
+  await page.waitForURL(
+    (url) =>
+      url.pathname.startsWith(REQUEST_TO_USE_PREFIX) &&
+      url.pathname !== CHECK_EMAIL_PATH,
+    { timeout: REDIRECT_TIMEOUT_MS }
+  )
+}
+
+/**
+ * Waits until the browser has left the service for Defra ID, as it does when
+ * the service signs the user out.
+ * @param {import('playwright').Page} page
+ */
+export async function waitForDefraIdPage(page) {
   const serviceOrigin = new URL(baseUrl).origin
-  await page.waitForURL((url) => url.origin === serviceOrigin, {
-    timeout: 60_000
+  await page.waitForURL((url) => url.origin !== serviceOrigin, {
+    timeout: REDIRECT_TIMEOUT_MS
   })
 }
 
 /**
- * Removes the scenario's stub user. Does nothing in real mode.
+ * Removes the scenario's stub users. Does nothing in real mode.
  * @param {PlaywrightWorld} world
  */
 export async function cleanUpDefraIdUser(world) {
-  if (world.stubUserId) {
-    await expireStubUser(world.stubUserId)
+  for (const userId of world.stubUserIds ?? []) {
+    await expireStubUser(userId)
   }
 }

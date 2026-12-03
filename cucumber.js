@@ -6,6 +6,11 @@ const parallelWorkers = process.env.PARALLEL_WORKERS
   ? Number(process.env.PARALLEL_WORKERS)
   : 3
 
+// Scenarios tagged @stub need something only the defra-id-stub can do, such
+// as signing the browser back into the service after a sign-out
+const isStubMode = process.env.DEFRA_ID_MODE === 'stub'
+const tags = isStubMode ? 'not @pending' : 'not @pending and not @stub'
+
 export default {
   // BrowserStack runs cover one upload and one draw journey, end to end. The
   // iPhone runs the upload journey only: BrowserStack's iOS Playwright sends
@@ -19,7 +24,7 @@ export default {
       ]
     : ['test/features/**/*.feature'],
   parallel: process.env.BROWSERSTACK_DEVICE ? 0 : parallelWorkers,
-  tags: 'not @pending',
+  tags,
   // Real remote browsers occasionally stall for about a minute (the page stops
   // responding, or a meta refresh never fires). Retry a failed scenario once on
   // BrowserStack, in a fresh session; local and CI runs don't retry. Firefox on

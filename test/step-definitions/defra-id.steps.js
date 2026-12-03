@@ -3,10 +3,14 @@ import { Given, When, Then } from '@cucumber/cucumber'
 import {
   chooseOrganisation,
   prepareDefraIdUser,
-  signInToDefraId
+  signInToDefraId,
+  signInWithNamedAccount,
+  waitForDefraIdPage
 } from '../support/defra-id/index.js'
 import { waitForVisible } from '../support/wait-for-visible.js'
+import { clickContinue } from '../support/click-continue.js'
 import { baseUrl } from '../support/base-url.js'
+import { SEED_EMAIL } from '../support/seed-quote.js'
 
 /** @typedef {import('../support/world.js').PlaywrightWorld} PlaywrightWorld */
 
@@ -19,12 +23,55 @@ Given(
   }
 )
 
+Given(
+  'I have another Defra ID account as an {word}',
+  { timeout: 30_000 },
+  /** @this {PlaywrightWorld} */
+  async function (userType) {
+    await prepareDefraIdUser({ world: this, userType, name: 'other' })
+  }
+)
+
+// Stub mode only: the stub gives an account whatever email address it is
+// registered with, which is how a scenario gets one that matches the quote
+Given(
+  'I have a Defra ID account with the email address of my quote',
+  { timeout: 30_000 },
+  /** @this {PlaywrightWorld} */
+  async function () {
+    await prepareDefraIdUser({
+      world: this,
+      userType: 'employee',
+      email: SEED_EMAIL,
+      name: 'matching'
+    })
+  }
+)
+
 When(
   'I sign in to Defra ID',
   { timeout: 120_000 },
   /** @this {PlaywrightWorld} */
   async function () {
     await signInToDefraId(this)
+  }
+)
+
+When(
+  'I sign in to Defra ID and am asked about my email address',
+  { timeout: 120_000 },
+  /** @this {PlaywrightWorld} */
+  async function () {
+    await signInToDefraId(this, { stopAtEmailCheck: true })
+  }
+)
+
+When(
+  'I sign in to Defra ID with my {word} account',
+  { timeout: 120_000 },
+  /** @this {PlaywrightWorld} */
+  async function (name) {
+    await signInWithNamedAccount(this, name, { stopAtEmailCheck: true })
   }
 )
 
@@ -76,6 +123,76 @@ Then(
       world: this,
       organisationName: this.defraIdUser.organisationName
     })
+  }
+)
+
+Then(
+  'I should be asked about my updated email address',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    await expectCheckEmailPage(this)
+  }
+)
+
+Then(
+  'nothing is selected on the updated email address page',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    const { checkEmailPage } = this.pageObjects
+    assert.equal(
+      await checkEmailPage
+        .continueWithEmailOption(this.defraIdUser.email)
+        .isChecked(),
+      false,
+      'the option to continue with this email address is selected'
+    )
+    assert.equal(
+      await checkEmailPage.signInAgainOption.isChecked(),
+      false,
+      'the option to sign in again is selected'
+    )
+  }
+)
+
+Then(
+  'the option to continue with this email address is already selected',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.equal(
+      await this.pageObjects.checkEmailPage
+        .continueWithEmailOption(this.defraIdUser.email)
+        .isChecked(),
+      true,
+      'the option to continue with this email address is not selected'
+    )
+  }
+)
+
+When(
+  'I continue with this email address',
+  { timeout: 60_000 },
+  /** @this {PlaywrightWorld} */
+  async function () {
+    await this.pageObjects.checkEmailPage
+      .continueWithEmailOption(this.defraIdUser.email)
+      .check()
+    await clickContinue(this.page)
+    await this.page.waitForURL(
+      (url) => url.pathname === '/request-to-use/enter-address'
+    )
+  }
+)
+
+When(
+  'I choose to sign in again with a different email address',
+  { timeout: 120_000 },
+  /** @this {PlaywrightWorld} */
+  async function () {
+    await this.pageObjects.checkEmailPage.signInAgainOption.check()
+    await clickContinue(this.page)
+    // The service signs out of Defra ID, which brings the browser back to the
+    // Defra ID sign-in page
+    await waitForDefraIdPage(this.page)
   }
 )
 
@@ -173,4 +290,53 @@ async function expectEnterAddressPage({ world, organisationName }) {
       'the link to change who they are representing'
     )
   }
+}
+
+/**
+ * Waits until the page asking about the signed-in user's email address is
+ * showing. The stub gives each account a random one and the real accounts have
+ * their own, so the email address named in the first option comes from the
+ * Defra ID user.
+ * @param {PlaywrightWorld} world
+ */
+async function expectCheckEmailPage(world) {
+  const { page, pageObjects, defraIdUser } = world
+  const { checkEmailPage } = pageObjects
+  await page.waitForURL((url) => url.pathname === '/request-to-use/check-email')
+  await waitForVisible(
+    page,
+    checkEmailPage.pageHeading,
+    'the updated email address heading'
+  )
+  assert.equal(
+    (await checkEmailPage.pageHeading.textContent()).trim(),
+    'You have updated your email address'
+  )
+  await waitForVisible(
+    page,
+    checkEmailPage.hint,
+    'the hint about the different email address'
+  )
+  await waitForVisible(
+    page,
+    checkEmailPage.continueWithEmailOption(defraIdUser.email),
+    'the option to continue with the signed-in email address'
+  )
+  await waitForVisible(
+    page,
+    checkEmailPage.signInAgainOption,
+    'the option to sign in again'
+  )
+  // It comes straight after signing in, so it has no back link, and before
+  // the enter address page, so it has no sign out link
+  assert.equal(
+    await checkEmailPage.backLink.count(),
+    0,
+    'the page has a back link'
+  )
+  assert.equal(
+    await checkEmailPage.signOutLink.count(),
+    0,
+    'the page has a sign out link'
+  )
 }

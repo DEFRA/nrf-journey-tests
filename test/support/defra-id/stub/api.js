@@ -33,13 +33,14 @@ function buildStubRelationships(user) {
 
 /**
  * @param {DefraIdUser} user
+ * @param {string} [email] - the email address to give the user; a unique one is made up when left out
  */
-function buildStubUser(user) {
+function buildStubUser(user, email) {
   const userId = randomUUID()
   const relationships = buildStubRelationships(user)
   return {
     userId,
-    email: `${userId}@example.com`,
+    email: email ?? `${userId}@example.com`,
     firstName: user.firstName,
     lastName: user.lastName,
     loa: '1',
@@ -51,13 +52,15 @@ function buildStubUser(user) {
 }
 
 /**
- * Registers a fresh stub user (unique id and email, so parallel scenarios
- * don't clash) for the given user definition.
+ * Registers a fresh stub user for the given user definition: a unique id and,
+ * unless an email address is given, a unique one of those too, so parallel
+ * scenarios don't clash.
  * @param {DefraIdUser} user
+ * @param {{ email?: string }} [options]
  * @returns {Promise<{userId: string, email: string}>}
  */
-export async function registerStubUser(user) {
-  const stubUser = buildStubUser(user)
+export async function registerStubUser(user, { email } = {}) {
+  const stubUser = buildStubUser(user, email)
   let lastError
 
   for (let attempt = 1; attempt <= attempts; attempt++) {
