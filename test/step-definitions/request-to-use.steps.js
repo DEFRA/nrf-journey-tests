@@ -99,6 +99,19 @@ Then(
   }
 )
 
+Then(
+  'I should see that my NRL reference has already been used for a previous commitment',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    await this.page.waitForURL(/\/request-to-use\/already-committed/)
+    const heading = this.page.getByRole('heading', {
+      level: 1,
+      name: `${this.nrfReference} has already been used for a previous commitment`
+    })
+    await waitForVisible(this.page, heading, 'the already committed heading')
+  }
+)
+
 When(
   'I answer {string} to having an NRL reference',
   /** @this {PlaywrightWorld} */

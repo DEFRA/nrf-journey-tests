@@ -10,7 +10,7 @@ Feature: Planning variation questions in the request to use journey
     And I say the original planning permission was not committed
     Then I should be taken to "/request-to-use/defra-account-user-type"
 
-  Scenario: Entering the NRL reference for the original planning permission when the boundaries match
+  Scenario: Entering the NRL reference for the original planning permission when the boundaries match, and the committed reference cannot be retrieved again
     Given I have created a quote for Nature Restoration Levy
     And I am on the review and amend quote details page for my quote
     And I have submitted my request to use the levy
@@ -20,6 +20,14 @@ Feature: Planning variation questions in the request to use journey
     And I say the original planning permission was committed
     And I enter the NRL reference of my submitted request as the original NRL reference
     Then I should be taken to "/request-to-use/defra-account-user-type"
+
+    # The submitted request committed the quote, so retrieving it again drops out
+    When I am on the start page
+    And I start a new quote
+    And I select "I am ready to request to use the nature restoration levy" as what I would like to do
+    And I enter my NRL reference
+    And I enter "nrfjourneytests@gmail.com" as my email
+    Then I should see that my NRL reference has already been used for a previous commitment
 
   Scenario: Entering the NRL reference for an original planning permission with a different boundary
     Given I have created a quote for Nature Restoration Levy
