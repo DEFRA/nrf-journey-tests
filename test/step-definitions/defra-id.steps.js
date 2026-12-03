@@ -9,7 +9,6 @@ import {
 } from '../support/defra-id/index.js'
 import { waitForVisible } from '../support/wait-for-visible.js'
 import { clickContinue } from '../support/click-continue.js'
-import { baseUrl } from '../support/base-url.js'
 import { SEED_EMAIL } from '../support/seed-quote.js'
 
 /** @typedef {import('../support/world.js').PlaywrightWorld} PlaywrightWorld */
@@ -71,7 +70,7 @@ When(
   { timeout: 120_000 },
   /** @this {PlaywrightWorld} */
   async function (name) {
-    await signInWithNamedAccount(this, name, { stopAtEmailCheck: true })
+    await signInWithNamedAccount(this, { name, stopAtEmailCheck: true })
   }
 )
 
@@ -233,11 +232,8 @@ Then(
   /** @this {PlaywrightWorld} */
   async function () {
     await this.pageObjects.enterAddressPage.open()
-    const serviceOrigin = new URL(baseUrl).origin
     // A signed-out user is sent to Defra ID rather than to the page
-    await this.page.waitForURL((url) => url.origin !== serviceOrigin, {
-      timeout: 30_000
-    })
+    await waitForDefraIdPage(this.page)
   }
 )
 

@@ -17,6 +17,13 @@ export const isStubMode = mode === 'stub'
 
 /** @typedef {import('../world.js').PlaywrightWorld} PlaywrightWorld */
 
+/**
+ * Options of the sign-in helpers.
+ * @typedef {object} SignInOptions
+ * @property {boolean} [expectOrganisationPicker] - the user has several organisation links, so the redirect back only happens once chooseOrganisation has been called
+ * @property {boolean} [stopAtEmailCheck] - leave the browser on the page asking about a differing email address instead of answering it
+ */
+
 // Shared password of the non-prod test accounts (listed on the NRF "Test users
 // (non-prod)" Confluence page). Not a secret.
 const DEFAULT_USER_PASSWORD = 'P4ssw0rd!$'
@@ -46,6 +53,13 @@ export async function prepareDefraIdUser({ world, userType, email, name }) {
     world.stubUserIds = [...(world.stubUserIds ?? []), stubUser.userId]
     accountEmail = stubUser.email
   } else {
+    // A real account's email address is fixed, so asking for one is a mistake
+    // that would only fail later, on a timeout
+    if (email) {
+      throw new Error(
+        'A Defra ID account can only be given an email address in stub mode'
+      )
+    }
     accountEmail = process.env[user.emailEnvVar] || user.realEmail
   }
   const account = { ...user, email: accountEmail }
@@ -66,7 +80,7 @@ export async function prepareDefraIdUser({ world, userType, email, name }) {
  * user with several organisation links: the redirect only happens once
  * chooseOrganisation has been called.
  * @param {PlaywrightWorld} world
- * @param {{expectOrganisationPicker?: boolean, stopAtEmailCheck?: boolean}} [options]
+ * @param {SignInOptions} [options]
  */
 export async function signInToDefraId(
   world,
@@ -97,10 +111,9 @@ export async function signInToDefraId(
  * prepared under a name (see prepareDefraIdUser). It becomes the scenario's
  * Defra ID user.
  * @param {PlaywrightWorld} world
- * @param {string} name
- * @param {{stopAtEmailCheck?: boolean}} [options]
+ * @param {{ name: string } & SignInOptions} params
  */
-export async function signInWithNamedAccount(world, name, options) {
+export async function signInWithNamedAccount(world, { name, ...options }) {
   const account = world.defraIdAccounts?.[name]
   if (!account) {
     throw new Error(`No Defra ID account named "${name}": prepare it first`)
@@ -115,17 +128,12 @@ export async function signInWithNamedAccount(world, name, options) {
  * the request to use page the service sends the browser back to.
  * @param {PlaywrightWorld} world
  * @param {string} organisationName
- * @param {{stopAtEmailCheck?: boolean}} [options]
  */
-export async function chooseOrganisation(
-  world,
-  organisationName,
-  { stopAtEmailCheck = false } = {}
-) {
+export async function chooseOrganisation(world, organisationName) {
   const { page } = world
   await page.getByRole('radio', { name: organisationName }).check()
   await page.getByRole('button', { name: 'Continue' }).click()
-  await waitForRequestToUsePage(page, { stopAtEmailCheck })
+  await waitForRequestToUsePage(page, { stopAtEmailCheck: false })
 }
 
 async function waitForRequestToUsePage(page, { stopAtEmailCheck }) {
