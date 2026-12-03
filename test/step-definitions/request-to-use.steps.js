@@ -312,6 +312,30 @@ When(
   }
 )
 
+// Written in a feature file where a summary row shows the email address of the
+// Defra ID account: the stub issues a random one for each scenario and the
+// real accounts have their own, so the value cannot be spelled out
+const DEFRA_ID_EMAIL = 'my Defra ID email address'
+
+/**
+ * The value a summary row is expected to show, with the Defra ID email
+ * marker replaced by the address the scenario signed in with.
+ * @param {PlaywrightWorld} world
+ * @param {string} value - the expected value as written in the feature file
+ * @returns {string} the value to compare the row with
+ */
+function expectedRowValue(world, value) {
+  if (value !== DEFRA_ID_EMAIL) {
+    return value
+  }
+
+  assert.ok(
+    world.defraIdUser,
+    `No Defra ID user: "${DEFRA_ID_EMAIL}" needs a Defra ID account, so start the scenario with one`
+  )
+  return world.defraIdUser.email
+}
+
 /**
  * Waits until the check your answers page is showing, so steps that assert
  * on or act from it start from a page that has rendered.
@@ -354,7 +378,11 @@ Then(
     )
 
     for (const [key, value, changeLink] of expected) {
-      await assertSummaryRow(checkYourAnswersPage, key, value)
+      await assertSummaryRow(
+        checkYourAnswersPage,
+        key,
+        expectedRowValue(this, value)
+      )
       assert.equal(
         await checkYourAnswersPage.changeLink(key).count(),
         changeLink === 'yes' ? 1 : 0,
@@ -392,7 +420,7 @@ Then(
     await assertSummaryRow(
       this.pageObjects.requestToUseCheckYourAnswersPage,
       key,
-      value
+      expectedRowValue(this, value)
     )
   }
 )
@@ -734,7 +762,11 @@ Then(
   'I should see {string} for {string} on the review and amend quote details page',
   /** @this {PlaywrightWorld} */
   async function (value, key) {
-    await assertSummaryRow(this.pageObjects.reviewQuoteDetailsPage, key, value)
+    await assertSummaryRow(
+      this.pageObjects.reviewQuoteDetailsPage,
+      key,
+      expectedRowValue(this, value)
+    )
   }
 )
 

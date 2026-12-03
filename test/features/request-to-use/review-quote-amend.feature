@@ -13,6 +13,7 @@ Feature: Change answers on the review and amend quote details page
     And I have been sent the retrieve quote email
     When I follow the magic link in the email
     Then I should see the review and amend quote details page
+    And I should see "nrfjourneytests@gmail.com" for "Email address" on the review and amend quote details page
 
     When I click Change for "Planning permission type" on the review and amend quote details page
     Then I should be taken to "/request-to-use/change/planning-type"
