@@ -255,7 +255,8 @@ Scenarios that need a signed-in user use `test/support/defra-id/index.js`, which
 - Each user type (`individual`, `employee`, `agent`) has the same name and organisation in both modes, so one scenario can assert the same thing either way.
 - Stub users must be registered before the browser reaches the sign-in page, because the stub lists users when it renders.
 - A stub account's email address never matches the quote's, so the service asks about it after every sign-in. `signInToDefraId` answers that page with "Continue with this email address" unless the scenario passes `stopAtEmailCheck`. To get a matching address in stub mode, prepare an account with `email` (the step `I have a Defra ID account with the email address of my quote`).
-- Scenarios tagged `@stub` run in stub mode only. They need something the real Defra ID cannot do, such as signing the browser back into the service after a sign-out. Real mode skips them.
+- Signing in again asks Defra ID to show its sign-in screen again (`prompt=login`). The stub has to accept that parameter: images built before [DEFRA/cdp-defra-id-stub#43](https://github.com/DEFRA/cdp-defra-id-stub/pull/43) answer it with a 400.
+- Scenarios tagged `@stub` run in stub mode only. They need something the real Defra ID cannot be given, such as an account with the email address of the quote. Real mode skips them.
 
 ### NOTIFY_API_KEY API key
 

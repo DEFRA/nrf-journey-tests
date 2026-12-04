@@ -198,8 +198,8 @@ Feature: Request to use journey
     When I confirm the declaration
     Then I should see the your details have been submitted page
 
-  # The stub signs the user out and back into the service; the real Defra ID
-  # lands on its own page after signing out
+  # Needs an account with the email address of the quote, which only the stub
+  # can be given
   @stub
   Scenario: Signing in again asks the next account too, unless its email address matches the quote
     Given I have a Defra ID account as an employee

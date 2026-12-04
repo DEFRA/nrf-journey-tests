@@ -189,8 +189,8 @@ When(
   async function () {
     await this.pageObjects.checkEmailPage.signInAgainOption.check()
     await clickContinue(this.page)
-    // The service signs out of Defra ID, which brings the browser back to the
-    // Defra ID sign-in page
+    // The service asks Defra ID to show its sign-in screen again, so another
+    // account can be picked
     await waitForDefraIdPage(this.page)
   }
 )

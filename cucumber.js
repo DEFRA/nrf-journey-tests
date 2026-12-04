@@ -7,7 +7,7 @@ const parallelWorkers = process.env.PARALLEL_WORKERS
   : 3
 
 // Scenarios tagged @stub need something only the defra-id-stub can do, such
-// as signing the browser back into the service after a sign-out
+// as an account with the email address of the quote
 const isStubMode = process.env.DEFRA_ID_MODE === 'stub'
 const tags = isStubMode ? 'not @pending' : 'not @pending and not @stub'
 

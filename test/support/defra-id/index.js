@@ -167,8 +167,8 @@ async function continueWithEmailIfAsked(page) {
 }
 
 /**
- * Waits until the browser has left the service for Defra ID, as it does when
- * the service signs the user out.
+ * Waits until the browser has left the service for Defra ID, as it does to
+ * sign in or when the service signs the user out.
  * @param {import('playwright').Page} page
  */
 export async function waitForDefraIdPage(page) {
