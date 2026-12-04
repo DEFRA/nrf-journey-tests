@@ -12,6 +12,8 @@ Feature: Request to use journey when already signed in with Defra ID
     Then I should see the levy amounts for my number of housing units
     When I accept the levy amount
     And I say the development is not an amendment
+    Then I should be asked about my updated email address
+    When I continue with this email address
     Then I should be signed in and can enter my address
     And I should see the sign out link
     When I sign out
