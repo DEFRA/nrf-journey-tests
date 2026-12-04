@@ -194,16 +194,28 @@ services:
       - '3002:3000'
     environment:
       - PORT=3000
-      - NODE_ENV=development
+      # The published image has no dev dependencies (vite), so it must run as
+      # production. Production fails closed on unset secrets, hence the dummy
+      # values for the APIs the quote page doesn't call.
+      - NODE_ENV=production
       - DISABLE_AUTH=true
       - SESSION_COOKIE_PASSWORD=nrf-admin-frontend-secure-cookie-password-must-be-32-chars-minimum-abc123
       - SESSION_COOKIE_SECURE=false
+      - ENABLE_SECURE_CONTEXT=false
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - REDIS_TLS=false
       - USE_SINGLE_INSTANCE_CACHE=true
       - NRF_BACKEND_API_URL=http://nrf-backend:3001
       # Service-to-service API key (test only; real value comes from CDP secrets)
       - BACKEND_API_KEY=local-dev-backend-key
+      - FRONTEND_API_KEY=unused
+      - IMPACT_ASSESSOR_API_KEY=unused
+      - DATA_SYNC_TOKEN=unused
+      - UPLOAD_API_BEARER_TOKEN=unused
+      - AZURE_IDENTITY_POOL_ID=unused
+      - CDP_UPLOADER_URL=http://cdp-uploader:7337
+      - CDP_UPLOADER_S3_BUCKET=unused
     depends_on:
       redis:
         condition: service_healthy
