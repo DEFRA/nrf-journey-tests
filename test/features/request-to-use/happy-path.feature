@@ -96,6 +96,17 @@ Feature: Request to use journey
     And I should see "1 Development Road" for "Address" on the check your answers page
     When I confirm the declaration
     Then I should see the your details have been submitted page
+    And the admin quote page should show
+      | tab             | row                                          | value                     |
+      | Details & dates | Planning application type                    | Full planning permission  |
+      | Details & dates | Amendment to an existing planning permission | Yes                       |
+      | Details & dates | Original permission committed to the levy    | No                        |
+      | Developer       | Completed by                                 | Helen Hanks               |
+      | Developer       | Email address                                | my Defra ID email address |
+      | Developer       | Requesting to use the levy as                | Employee                  |
+      | Developer       | Organisation                                 | Hamblin Housebuilders     |
+      | Developer       | Developer name                               | Helen Hanks               |
+      | Developer       | Address                                      | 1 Development Road        |
 
   Scenario: Individual completes request to use journey
     Given I have a Defra ID account as an individual
@@ -138,6 +149,15 @@ Feature: Request to use journey
       | Email address                                | my Defra ID email address  | no          |
     When I confirm the declaration
     Then I should see the your details have been submitted page
+    And the admin quote page should show
+      | tab             | row                                          | value                     |
+      | Details & dates | Planning application type                    | Full planning permission  |
+      | Details & dates | Amendment to an existing planning permission | No                        |
+      | Developer       | Completed by                                 | Chas Chandler             |
+      | Developer       | Email address                                | my Defra ID email address |
+      | Developer       | Requesting to use the levy as                | Individual                |
+      | Developer       | Developer name                               | Chas Chandler             |
+      | Developer       | Address                                      | 1 Development Road        |
 
   Scenario: Agent completes request to use journey
     Given I have a Defra ID account as an agent
@@ -190,3 +210,13 @@ Feature: Request to use journey
       | Email address                                | my Defra ID email address                       | no          |
     When I confirm the declaration
     Then I should see the your details have been submitted page
+    And the admin quote page should show
+      | tab             | row                                          | value                     |
+      | Details & dates | Planning application type                    | Full planning permission  |
+      | Details & dates | Amendment to an existing planning permission | No                        |
+      | Developer       | Completed by                                 | Amy Allen                 |
+      | Developer       | Email address                                | my Defra ID email address |
+      | Developer       | Requesting to use the levy as                | Agent                     |
+      | Developer       | Organisation                                 | IVY HOUSEBUILDERS LIMITED |
+      | Developer       | Developer name                               | Amber Barker              |
+      | Developer       | Address                                      | 2 Amended Street          |
