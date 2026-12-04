@@ -15,3 +15,11 @@ export const adminBaseUrl = process.env.ENVIRONMENT
 export const isAdminSignInOff = [undefined, 'test'].includes(
   process.env.ENVIRONMENT
 )
+
+// Whether the Tilt stack is under test. Opt-in, because CI's compose stack also
+// runs on localhost, without the fake SSCL.
+export const isLocalStack =
+  process.env.LOCAL_STACK === 'true' && !process.env.ENVIRONMENT
+
+// Only in the Tilt stack, so scenarios that use it are tagged @local-stack.
+export const fakeSsclUrl = process.env.FAKE_SSCL_URL || 'http://localhost:3020'
