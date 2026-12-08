@@ -15,6 +15,7 @@ const clearTimeoutMs = 20_000
  * @property {string} filename
  * @property {boolean} accepted
  * @property {string[]} problems
+ * @property {string} [replyFilename] - the reply the fake SSCL sent, if any
  */
 
 /**
@@ -55,21 +56,26 @@ export async function resetFakeSscl() {
 }
 
 /**
+ * Waits for the fake SSCL to receive `filename` and, if it accepted it, to
+ * reply. It records a file as received before it sends the reply.
  * @param {string} filename
  * @returns {Promise<FakeSsclRecord>}
  */
-export async function waitForFakeSsclToReceive(filename) {
+export async function waitForFakeSsclToReply(filename) {
   const stopAt = Date.now() + receiveTimeoutMs
+  let record
   while (Date.now() < stopAt) {
     /** @type {FakeSsclRecord[]} */
     const records = await request({ path: '/received' })
-    const record = records.find((entry) => entry.filename === filename)
-    if (record) {
+    record = records.find((entry) => entry.filename === filename)
+    if (record && (!record.accepted || record.replyFilename)) {
       return record
     }
     await wait(pollMs)
   }
   assert.fail(
-    `The fake SSCL did not receive ${filename} within ${receiveTimeoutMs / 1000}s`
+    record
+      ? `The fake SSCL accepted ${filename} but sent no reply within ${receiveTimeoutMs / 1000}s`
+      : `The fake SSCL did not receive ${filename} within ${receiveTimeoutMs / 1000}s`
   )
 }
