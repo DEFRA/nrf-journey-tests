@@ -5,3 +5,13 @@
 export const baseUrl = process.env.ENVIRONMENT
   ? `https://nrf-frontend.${process.env.ENVIRONMENT}.cdp-int.defra.cloud`
   : process.env.BASE_URL || 'http://localhost:3000'
+
+export const adminBaseUrl = process.env.ENVIRONMENT
+  ? `https://nrf-admin-frontend.${process.env.ENVIRONMENT}.cdp-int.defra.cloud`
+  : process.env.ADMIN_BASE_URL || 'http://localhost:3002'
+
+// The admin frontend needs an Entra ID sign-in the tests can't do, except
+// locally and in test, where sign-in is switched off.
+export const isAdminSignInOff = [undefined, 'test'].includes(
+  process.env.ENVIRONMENT
+)

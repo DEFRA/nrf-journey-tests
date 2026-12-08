@@ -41,12 +41,13 @@ import { EnterAddressPage } from '../page-objects/enter-address.page.js'
 import { ReviewDetailsPage } from '../page-objects/review-details.page.js'
 import { ReadThisPage } from '../page-objects/read-this.page.js'
 import { AnalyticsInternalPage } from '../page-objects/analytics-internal.page.js'
+import { AdminQuotePage } from '../page-objects/admin-quote.page.js'
 import {
   isBrowserStack,
   connectBrowserStack,
   enableIosAutoWait
 } from './browserstack.js'
-import { baseUrl } from './base-url.js'
+import { baseUrl, adminBaseUrl } from './base-url.js'
 
 // Real remote devices are slower than a local headless browser.
 setDefaultTimeout(isBrowserStack ? 60000 : 15000)
@@ -184,7 +185,8 @@ export class PlaywrightWorld extends World {
       enterAddressPage: new EnterAddressPage(this.page, baseUrl),
       reviewDetailsPage: new ReviewDetailsPage(this.page, baseUrl),
       readThisPage: new ReadThisPage(this.page, baseUrl),
-      analyticsInternalPage: new AnalyticsInternalPage(this.page, baseUrl)
+      analyticsInternalPage: new AnalyticsInternalPage(this.page, baseUrl),
+      adminQuotePage: new AdminQuotePage(this.page, adminBaseUrl)
     }
   }
 

@@ -83,7 +83,7 @@ What the script does:
 2. `docker compose up --wait -d` — starts all services and waits for healthchecks to pass
 3. `DEFRA_ID_MODE=stub npm run test:e2e:debug` — runs Cucumber against `http://localhost:3000` (the nginx proxy), signing in through the defra-id-stub in a visible (headed) browser
 
-Services started: nrf-frontend, nrf-backend, nrf-impact-assessor, postgres (+ liquibase migrations), mongodb (+ EDP seed), redis, localstack (AWS mock: S3, SQS, SNS), and cdp-uploader.
+Services started: nrf-frontend, nrf-admin-frontend (sign-in off), nrf-backend, nrf-impact-assessor, postgres (+ liquibase migrations), mongodb (+ EDP seed), redis, localstack (AWS mock: S3, SQS, SNS), and cdp-uploader.
 
 **With specific image tags** (uses pre-built images instead of building from source):
 
@@ -121,7 +121,8 @@ docker compose build nrf-backend
 docker compose up -d \
   localstack redis postgres mongodb \
   cdp-uploader liquibase impact-assessor-migration \
-  edp-seed wwtw-seed nrf-impact-assessor nrf-backend defra-id-stub
+  edp-seed wwtw-seed nrf-impact-assessor nrf-backend defra-id-stub \
+  nrf-admin-frontend
 ```
 
 Wait for the stack to be healthy (check with `docker ps`).
@@ -226,17 +227,19 @@ cucumber.js           # Cucumber profile configuration
 
 ## Environment variables
 
-| Variable           | Default                 | Description                                                                                                   |
-| ------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `ENVIRONMENT`      | —                       | CDP environment name (e.g. `dev`, `test`). Constructs the CDP cloud URL — takes highest priority.             |
-| `BASE_URL`         | `http://localhost:3000` | Full base URL override. Used when `ENVIRONMENT` is not set.                                                   |
-| `BROWSER`          | `chromium`              | Browser engine to use. Accepted values: `chromium`, `firefox`, `webkit`. Defaults to `chromium`.              |
-| `PARALLEL_WORKERS` | `3`                     | Number of scenarios to run in parallel (ignored for BrowserStack, which runs serially).                       |
-| `E2E_HEADFUL`      | `false`                 | Set to `true` to run with a visible browser window. Always true under `test:localstack` and `test:e2e:debug`. |
-| `NRF_FRONTEND`     | `latest`                | Docker image tag for nrf-frontend used in localstack mode.                                                    |
-| `NRF_BACKEND`      | `latest`                | Docker image tag for nrf-backend used in localstack mode.                                                     |
-| `NOTIFY_API_KEY`   | <secret>                | API key for test to access Notify sent emails. Get from another team dev, or CDP secrets                      |
-| `DEFRA_ID_MODE`    | `real`                  | `stub` signs in through the defra-id-stub; `real` through the non-prod Defra ID. See below.                   |
+| Variable             | Default                 | Description                                                                                                                                                                                              |
+| -------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ENVIRONMENT`        | —                       | CDP environment name (e.g. `dev`, `test`). Constructs the CDP cloud URL — takes highest priority.                                                                                                        |
+| `BASE_URL`           | `http://localhost:3000` | Full base URL override. Used when `ENVIRONMENT` is not set.                                                                                                                                              |
+| `ADMIN_BASE_URL`     | `http://localhost:3002` | The admin frontend, where the request to use journeys check the saved quote. Used when `ENVIRONMENT` is not set. The check runs locally and in `test` only, the environments where admin sign-in is off. |
+| `BROWSER`            | `chromium`              | Browser engine to use. Accepted values: `chromium`, `firefox`, `webkit`. Defaults to `chromium`.                                                                                                         |
+| `PARALLEL_WORKERS`   | `3`                     | Number of scenarios to run in parallel (ignored for BrowserStack, which runs serially).                                                                                                                  |
+| `E2E_HEADFUL`        | `false`                 | Set to `true` to run with a visible browser window. Always true under `test:localstack` and `test:e2e:debug`.                                                                                            |
+| `NRF_FRONTEND`       | `latest`                | Docker image tag for nrf-frontend used in localstack mode.                                                                                                                                               |
+| `NRF_BACKEND`        | `latest`                | Docker image tag for nrf-backend used in localstack mode.                                                                                                                                                |
+| `NRF_ADMIN_FRONTEND` | `latest`                | Docker image tag for nrf-admin-frontend used in localstack mode.                                                                                                                                         |
+| `NOTIFY_API_KEY`     | <secret>                | API key for test to access Notify sent emails. Get from another team dev, or CDP secrets                                                                                                                 |
+| `DEFRA_ID_MODE`      | `real`                  | `stub` signs in through the defra-id-stub; `real` through the non-prod Defra ID. See below.                                                                                                              |
 
 ---
 
