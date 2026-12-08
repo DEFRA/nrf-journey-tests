@@ -96,6 +96,7 @@ Feature: Request to use journey
     And I should see "1 Development Road" for "Address" on the check your answers page
     When I confirm the declaration
     Then I should see the your details have been submitted page
+    And I have been sent the request to use confirmation email
     And the admin quote page should show
       | tab             | row                                          | value                     |
       | Details & dates | Planning application type                    | Full planning permission  |
@@ -149,6 +150,7 @@ Feature: Request to use journey
       | Email address                                | my Defra ID email address  | no          |
     When I confirm the declaration
     Then I should see the your details have been submitted page
+    And I have been sent the request to use confirmation email
     And the admin quote page should show
       | tab             | row                                          | value                     |
       | Details & dates | Planning application type                    | Full planning permission  |
@@ -210,6 +212,7 @@ Feature: Request to use journey
       | Email address                                | my Defra ID email address                       | no          |
     When I confirm the declaration
     Then I should see the your details have been submitted page
+    And I have been sent the request to use confirmation email
     And the admin quote page should show
       | tab             | row                                          | value                     |
       | Details & dates | Planning application type                    | Full planning permission  |
