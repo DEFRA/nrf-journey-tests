@@ -245,11 +245,6 @@ Feature: Request to use journey
       And I request to use the levy for "The business or organisation you work for"
       And I continue from the "You'll need to create or join a Defra account for your business or organisation" page
 
-    # Stub only. On the real Defra ID, prompt=login ends Defra ID's own session
-    # but not GOV.UK One Login's, so One Login signs the same account straight
-    # back in and no sign-in page is shown for the next account. The stub shows
-    # its user list instead
-    @stub
     Scenario: Signing in again asks the next account too
       Given I have another Defra ID account as an individual
       And I sign in to Defra ID and am asked about my email address
@@ -258,12 +253,24 @@ Feature: Request to use journey
       Then I should be asked about my updated email address
       And nothing is selected on the updated email address page
 
-    # Needs an account with the email address of the quote, which only the stub
-    # can be given
-    @stub
-    Scenario: Signing in again with an account whose email address matches the quote goes straight on
-      Given I have a Defra ID account with the email address of my quote
-      And I sign in to Defra ID and am asked about my email address
+  Rule: Signing in again with an account that matches the quote
+    Background:
+      Given I have a Defra ID account as an individual
+      And I have a matching Defra ID account as an agent
+      And I have created a quote for Nature Restoration Levy with the email address of my matching Defra ID account
+
+      And I am on the review and amend quote details page for my quote
+      And I note the number of housing units
+      When I continue
+      Then I should see the levy amounts for my number of housing units
+      When I accept the levy amount
+      And I say the development is not an amendment
+      And I request to use the levy for "The business or organisation you work for"
+      And I continue from the "You'll need to create or join a Defra account for your business or organisation" page
+
+    Scenario: An account whose email address matches the quote goes straight on
+      Given I sign in to Defra ID and am asked about my email address
       When I choose to sign in again with a different email address
-      And I sign in to Defra ID with my matching account
-      Then I should be signed in and can enter my address
+      And I sign in to Defra ID with my matching account and am shown the organisation picker
+      And I choose "IVY HOUSEBUILDERS LIMITED" on the organisation picker
+      Then I should be signed in as "IVY HOUSEBUILDERS LIMITED" and can enter my address

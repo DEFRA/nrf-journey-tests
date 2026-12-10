@@ -9,7 +9,6 @@ import {
 } from '../support/defra-id/index.js'
 import { waitForVisible } from '../support/wait-for-visible.js'
 import { clickContinue } from '../support/click-continue.js'
-import { SEED_EMAIL } from '../support/seed-quote.js'
 
 /** @typedef {import('../support/world.js').PlaywrightWorld} PlaywrightWorld */
 
@@ -31,17 +30,17 @@ Given(
   }
 )
 
-// Stub mode only: the stub gives an account whatever email address it is
-// registered with, which is how a scenario gets one that matches the quote
+// The quote is created with this account's email address, so the account
+// matches it
 Given(
-  'I have a Defra ID account with the email address of my quote',
+  'I have a matching Defra ID account as an {word}',
   { timeout: 30_000 },
   /** @this {PlaywrightWorld} */
-  async function () {
+  async function (userType) {
     await prepareDefraIdUser({
       world: this,
-      userType: 'employee',
-      email: SEED_EMAIL,
+      userType,
+      useRealEmail: true,
       name: 'matching'
     })
   }
@@ -71,6 +70,15 @@ When(
   /** @this {PlaywrightWorld} */
   async function (name) {
     await signInWithNamedAccount(this, { name, stopAtEmailCheck: true })
+  }
+)
+
+When(
+  'I sign in to Defra ID with my {word} account and am shown the organisation picker',
+  { timeout: 120_000 },
+  /** @this {PlaywrightWorld} */
+  async function (name) {
+    await signInWithNamedAccount(this, { name, expectOrganisationPicker: true })
   }
 )
 
@@ -189,8 +197,8 @@ When(
   async function () {
     await this.pageObjects.checkEmailPage.signInAgainOption.check()
     await clickContinue(this.page)
-    // The service asks Defra ID to show its sign-in screen again, so another
-    // account can be picked
+    // The service signs the user out of Defra ID and returns them to a page
+    // that needs a sign-in, so another account can be picked
     await waitForDefraIdPage(this.page)
   }
 )
