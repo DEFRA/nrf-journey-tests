@@ -242,9 +242,11 @@ Feature: Request to use journey
       And I request to use the levy for "The business or organisation you work for"
       And I continue from the "You'll need to create or join a Defra account for your business or organisation" page
 
-    # Needs nothing the real Defra ID cannot be given, so it runs in both modes.
-    # The stub only shows what it imitates: real mode is unverified until a
-    # real-mode run passes
+    # Stub only. On the real Defra ID, prompt=login ends Defra ID's own session
+    # but not GOV.UK One Login's, so One Login signs the same account straight
+    # back in and no sign-in page is shown for the next account. The stub shows
+    # its user list instead
+    @stub
     Scenario: Signing in again asks the next account too
       Given I have another Defra ID account as an individual
       And I sign in to Defra ID and am asked about my email address
