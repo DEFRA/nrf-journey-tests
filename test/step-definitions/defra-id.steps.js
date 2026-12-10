@@ -5,6 +5,7 @@ import {
   prepareDefraIdUser,
   signInToDefraId,
   signInWithNamedAccount,
+  signInAgainAfterSignOut,
   waitForDefraIdPage
 } from '../support/defra-id/index.js'
 import { waitForVisible } from '../support/wait-for-visible.js'
@@ -197,9 +198,7 @@ When(
   async function () {
     await this.pageObjects.checkEmailPage.signInAgainOption.check()
     await clickContinue(this.page)
-    // The service signs the user out of Defra ID and returns them to a page
-    // that needs a sign-in, so another account can be picked
-    await waitForDefraIdPage(this.page)
+    await signInAgainAfterSignOut(this.page)
   }
 )
 
