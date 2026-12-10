@@ -675,6 +675,40 @@ Then(
   }
 )
 
+Then(
+  'I have been sent the request to use confirmation email',
+  { timeout: 60_000 },
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(
+      this.nrfReference,
+      'No NRL reference was captured earlier in this scenario'
+    )
+    // The quote email goes to the same address and carries the same NRL
+    // reference line, so the certificate link identifies this email
+    const expectedText = `/request-to-use/commitment-certificate/${this.nrfReference}`
+    const body = await findNotifyEmail(
+      this,
+      this.submittedEmail,
+      expectedText,
+      this.quoteSubmittedAt ?? this.scenarioStartedAt
+    )
+
+    assert.ok(
+      body,
+      `No request to use confirmation email to ${this.submittedEmail} contained "${expectedText}" after all retries — see attached attempt log`
+    )
+    assert.ok(
+      body.includes(`NRL reference: ${this.nrfReference}`),
+      `Expected email body to include "NRL reference: ${this.nrfReference}" but got:\n${body}`
+    )
+    assert.ok(
+      body.includes('Download your commitment certificate'),
+      'Expected the email to link to the commitment certificate'
+    )
+  }
+)
+
 When(
   'I get a new link',
   /** @this {PlaywrightWorld} */
