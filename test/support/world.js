@@ -36,6 +36,7 @@ import { DefraAccountUserTypePage } from '../page-objects/defra-account-user-typ
 import { DefraAccountIndividualPage } from '../page-objects/defra-account-individual.page.js'
 import { DefraAccountOrganisationPage } from '../page-objects/defra-account-organisation.page.js'
 import { DefraAccountAgentPage } from '../page-objects/defra-account-agent.page.js'
+import { CheckEmailPage } from '../page-objects/check-email.page.js'
 import { EnterAddressPage } from '../page-objects/enter-address.page.js'
 import { ReviewDetailsPage } from '../page-objects/review-details.page.js'
 import { ReadThisPage } from '../page-objects/read-this.page.js'
@@ -181,6 +182,7 @@ export class PlaywrightWorld extends World {
         baseUrl
       ),
       defraAccountAgentPage: new DefraAccountAgentPage(this.page, baseUrl),
+      checkEmailPage: new CheckEmailPage(this.page, baseUrl),
       enterAddressPage: new EnterAddressPage(this.page, baseUrl),
       reviewDetailsPage: new ReviewDetailsPage(this.page, baseUrl),
       readThisPage: new ReadThisPage(this.page, baseUrl),
