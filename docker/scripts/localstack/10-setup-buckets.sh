@@ -39,6 +39,20 @@ awslocal sqs create-queue \
   --attributes FifoQueue=true \
   --region eu-west-2
 
+# Session table required by cdp-uploader, which does not create it itself.
+# Fails harmlessly with "Table already exists" when LocalStack restarts.
+awslocal dynamodb create-table \
+  --table-name cdp-uploader-session \
+  --attribute-definitions AttributeName=id,AttributeType=S \
+  --key-schema AttributeName=id,KeyType=HASH \
+  --provisioned-throughput ReadCapacityUnits=1,WriteCapacityUnits=1 \
+  --region eu-west-2
+
+awslocal dynamodb update-time-to-live \
+  --table-name cdp-uploader-session \
+  --time-to-live-specification Enabled=true,AttributeName=expiresAt \
+  --region eu-west-2
+
 # Mock ClamAV queue — used by cdp-uploader when MOCK_VIRUS_SCAN_ENABLED=true
 awslocal sqs create-queue \
   --queue-name mock-clamav \

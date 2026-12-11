@@ -102,10 +102,7 @@ services:
 
   ################################################################################
   cdp-uploader:
-    # Pinned at the last release that keeps its sessions in Redis. 1.33.0 needs
-    # a DynamoDB session table this compose does not provide, so with it
-    # starting an upload fails and the upload page shows no form.
-    image: defradigital/cdp-uploader:1.32.0
+    image: defradigital/cdp-uploader:latest
     ports:
       - '7337:7337'
     environment:
@@ -116,6 +113,9 @@ services:
       # NODE_ENV=development enables forcePathStyle on the S3 client so bucket URLs
       # resolve via the localstack endpoint instead of virtual-hosted DNS subdomains.
       - NODE_ENV=development
+      # The uploader keeps its sessions in DynamoDB. The table is created by the
+      # LocalStack startup script in docker/scripts/localstack
+      - DYNAMODB_ENDPOINT=http://localstack:4566
     env_file:
       - ./docker/config/defaults.env
     depends_on:
