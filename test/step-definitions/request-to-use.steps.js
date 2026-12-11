@@ -12,7 +12,8 @@ import {
 } from '../support/seed-quote.js'
 import {
   prepareDefraIdUser,
-  signInToDefraId
+  signInToDefraId,
+  signInWithNamedAccount
 } from '../support/defra-id/index.js'
 
 /** @typedef {import('../support/world.js').PlaywrightWorld} PlaywrightWorld */
@@ -705,6 +706,83 @@ Then(
     assert.ok(
       body.includes('Download your commitment certificate'),
       'Expected the email to link to the commitment certificate'
+    )
+    this.certificateEmailBody = body
+  }
+)
+
+When(
+  'I open the commitment certificate link in the email',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(
+      this.certificateEmailBody,
+      'No commitment certificate email body was captured earlier in this scenario'
+    )
+    // Only the path is used, so the link works whatever host the email names
+    const linkMatch = this.certificateEmailBody.match(
+      /https?:\/\/[^\s)\]>]*?(\/request-to-use\/commitment-certificate\/[^\s)\]>]+)/
+    )
+    assert.ok(
+      linkMatch,
+      `Expected the email to contain a commitment certificate link but found none:\n${this.certificateEmailBody}`
+    )
+    await this.pageObjects.commitmentCertificatePage.open(
+      linkMatch[1].replace('/request-to-use/commitment-certificate/', '')
+    )
+  }
+)
+
+When(
+  'I sign in to Defra ID with my other account and am refused the commitment certificate',
+  { timeout: 120_000 },
+  /** @this {PlaywrightWorld} */
+  async function () {
+    const forbidden = this.page.waitForResponse(
+      (response) =>
+        response.url().includes('/request-to-use/commitment-certificate/') &&
+        response.status() === 403,
+      { timeout: 60_000 }
+    )
+    await signInWithNamedAccount(this, { name: 'other' })
+    await forbidden
+  }
+)
+
+Then(
+  'I should see my commitment certificate',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    const heading = this.pageObjects.commitmentCertificatePage.pageHeading
+    await waitForVisible(
+      this.page,
+      heading,
+      'the commitment certificate heading'
+    )
+    assert.equal(
+      (await heading.textContent()).trim(),
+      'Nature restoration levy – commitment certificate'
+    )
+    assert.ok(
+      (await this.page.content()).includes(this.nrfReference),
+      `Expected the commitment certificate to show ${this.nrfReference}`
+    )
+  }
+)
+
+Then(
+  'I should not see a commitment certificate',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    const heading = this.pageObjects.commitmentCertificatePage.pageHeading
+    await waitForVisible(this.page, heading, 'the error page heading')
+    assert.notEqual(
+      (await heading.textContent()).trim(),
+      'Nature restoration levy – commitment certificate'
+    )
+    assert.ok(
+      !(await this.page.content()).includes(this.nrfReference),
+      'Expected the page to show nothing of the certificate'
     )
   }
 )
