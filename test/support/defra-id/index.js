@@ -31,7 +31,6 @@ const DEFAULT_USER_PASSWORD = 'P4ssw0rd!$'
 const REQUEST_TO_USE_PREFIX = '/request-to-use/'
 const CHECK_EMAIL_PATH = '/request-to-use/check-email'
 const REDIRECT_TIMEOUT_MS = 60_000
-const SIGNED_OUT_TIMEOUT_MS = 20_000
 
 /**
  * Prepares a Defra ID account for the scenario. It becomes `world.defraIdUser`,
@@ -179,29 +178,6 @@ export async function waitForDefraIdPage(page) {
   await page.waitForURL((url) => url.origin !== serviceOrigin, {
     timeout: REDIRECT_TIMEOUT_MS
   })
-}
-
-const ENTER_ADDRESS_PATH = '/request-to-use/enter-address'
-const SIGNED_OUT_PATH_PATTERN = /sign-out-successful/
-
-/**
- * Follows the user from the service's sign-out through to Defra ID's sign-in
- * page. The service returns to the enter address page, which asks for a
- * sign-in. The real Defra ID may end on its own "signed out" page instead of
- * returning to the service, so the user goes back to the page by hand, as a
- * person would.
- * @param {import('playwright').Page} page
- */
-export async function signInAgainAfterSignOut(page) {
-  await page
-    .waitForURL((url) => SIGNED_OUT_PATH_PATTERN.test(url.pathname), {
-      timeout: SIGNED_OUT_TIMEOUT_MS
-    })
-    .then(() => page.goto(`${baseUrl}${ENTER_ADDRESS_PATH}`))
-    .catch(() => {
-      // Defra ID sent the user back to the service, which has gone on to sign-in
-    })
-  await waitForDefraIdPage(page)
 }
 
 /**
