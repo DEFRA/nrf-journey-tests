@@ -42,6 +42,7 @@ import { ReviewDetailsPage } from '../page-objects/review-details.page.js'
 import { ReadThisPage } from '../page-objects/read-this.page.js'
 import { AnalyticsInternalPage } from '../page-objects/analytics-internal.page.js'
 import { AdminQuotePage } from '../page-objects/admin-quote.page.js'
+import { PrivateBetaSignupPage } from '../page-objects/private-beta-signup.page.js'
 import {
   isBrowserStack,
   connectBrowserStack,
@@ -125,6 +126,7 @@ export class PlaywrightWorld extends World {
     enableIosAutoWait(this.page)
     this.pageObjects = {
       homePage: new HomePage(this.page, baseUrl),
+      privateBetaSignupPage: new PrivateBetaSignupPage(this.page, baseUrl),
       whatWouldYouLikeToDoPage: new WhatWouldYouLikeToDoPage(
         this.page,
         baseUrl
