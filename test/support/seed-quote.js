@@ -41,7 +41,19 @@ export const LARGER_POLYGON = {
 // with a drawn boundary, just without rendering pages. Returns the session
 // cookies so a caller can carry on over HTTP or hand them to a browser, plus
 // the helpers needed to keep posting.
-async function driveQuoteToCheckYourAnswers(polygon = POLYGON) {
+/**
+ * @typedef {object} QuoteOptions
+ * @property {object} [polygon] - WGS84 GeoJSON polygon for the drawn boundary
+ * @property {string} [email] - the email address the quote is created with
+ */
+
+/**
+ * @param {QuoteOptions} [options]
+ */
+async function driveQuoteToCheckYourAnswers({
+  polygon = POLYGON,
+  email = SEED_EMAIL
+} = {}) {
   const cookies = new Map()
 
   const storeCookies = (response) => {
@@ -157,7 +169,7 @@ async function driveQuoteToCheckYourAnswers(polygon = POLYGON) {
     `Expected the boundary save to lead to the email page, got ${save.headers.get('location') ?? ''}`
   )
 
-  await postForm('/quote/email', { email: SEED_EMAIL }, 'the email address')
+  await postForm('/quote/email', { email }, 'the email address')
 
   const checkYourAnswers = await request('/quote/check-your-answers')
   assert.equal(
@@ -175,15 +187,16 @@ async function driveQuoteToCheckYourAnswers(polygon = POLYGON) {
 // one at the request-to-use stage. Leaves the world state the request-to-use
 // steps expect: submittedEmail, nrfReference, quoteSubmittedAt and
 // confirmationEmailBody (fetched from Notify, so NOTIFY_API_KEY is required).
-// Pass a polygon to give the quote a boundary other than the default.
+// Pass a polygon to give the quote a boundary other than the default, or an
+// email address to create it with one other than the default.
 /**
  * @param {import('./world.js').PlaywrightWorld} world
- * @param {object} [polygon] - WGS84 GeoJSON polygon for the drawn boundary
+ * @param {QuoteOptions} [options]
  */
-async function seedQuoteViaFrontend(world, polygon) {
-  const { request, postForm } = await driveQuoteToCheckYourAnswers(polygon)
+async function seedQuoteViaFrontend(world, options = {}) {
+  const { request, postForm } = await driveQuoteToCheckYourAnswers(options)
 
-  world.submittedEmail = SEED_EMAIL
+  world.submittedEmail = options.email ?? SEED_EMAIL
   world.quoteSubmittedAt = new Date().toISOString()
   const submit = await postForm(
     '/quote/check-your-answers',

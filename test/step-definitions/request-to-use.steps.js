@@ -27,11 +27,22 @@ Given(
 )
 
 Given(
+  'I have created a quote for Nature Restoration Levy with the email address of my matching Defra ID account',
+  { timeout: 120_000 },
+  /** @this {PlaywrightWorld} */
+  async function () {
+    await seedQuoteViaFrontend(this, {
+      email: this.defraIdAccounts.matching.email
+    })
+  }
+)
+
+Given(
   'I have created another quote for Nature Restoration Levy with a different boundary',
   { timeout: 120_000 },
   /** @this {PlaywrightWorld} */
   async function () {
-    await seedQuoteViaFrontend(this, LARGER_POLYGON)
+    await seedQuoteViaFrontend(this, { polygon: LARGER_POLYGON })
   }
 )
 
@@ -801,8 +812,8 @@ Given(
   async function () {
     await followRequestToUseLink.call(this)
     await continueWithPrefilledReference.call(this)
-    this.submittedEmail = SEED_EMAIL
-    await this.pageObjects.emailPage.fillEmail(SEED_EMAIL)
+    this.submittedEmail ??= SEED_EMAIL
+    await this.pageObjects.emailPage.fillEmail(this.submittedEmail)
     await clickContinue(this.page)
     await captureRetrieveQuoteEmail.call(this)
     await followMagicLink.call(this)
