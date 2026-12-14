@@ -38,29 +38,31 @@ const REDIRECT_TIMEOUT_MS = 60_000
  * account is kept aside for a scenario that signs in with more than one.
  * In stub mode it registers the user with the stub, so call it before the
  * browser navigates to the sign-in page (the stub lists users when it renders).
- * `email` is for stub mode only, where an account can have any email address.
+ * A real account has a fixed email address. The stub makes one up for each
+ * account so parallel scenarios don't clash, unless `useRealEmail` is passed:
+ * the stub account then has the real account's email address, which a scenario
+ * can give the quote so that the account matches it, as in real mode.
  * @param {object} options
  * @param {PlaywrightWorld} options.world
  * @param {import('./users.js').DefraIdUserType} options.userType
- * @param {string} [options.email]
+ * @param {boolean} [options.useRealEmail]
  * @param {string} [options.name]
  */
-export async function prepareDefraIdUser({ world, userType, email, name }) {
+export async function prepareDefraIdUser({
+  world,
+  userType,
+  useRealEmail = false,
+  name
+}) {
   const user = getDefraIdUser(userType)
-  let accountEmail
+  const realEmail = process.env[user.emailEnvVar] || user.realEmail
+  let accountEmail = realEmail
   if (isStubMode) {
-    const stubUser = await registerStubUser(user, { email })
+    const stubUser = await registerStubUser(user, {
+      email: useRealEmail ? realEmail : undefined
+    })
     world.stubUserIds = [...(world.stubUserIds ?? []), stubUser.userId]
     accountEmail = stubUser.email
-  } else {
-    // A real account's email address is fixed, so asking for one is a mistake
-    // that would only fail later, on a timeout
-    if (email) {
-      throw new Error(
-        'A Defra ID account can only be given an email address in stub mode'
-      )
-    }
-    accountEmail = process.env[user.emailEnvVar] || user.realEmail
   }
   const account = { ...user, email: accountEmail }
 
