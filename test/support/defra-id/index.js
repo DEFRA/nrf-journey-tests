@@ -31,8 +31,7 @@ const DEFAULT_USER_PASSWORD = 'P4ssw0rd!$'
 const REQUEST_TO_USE_PREFIX = '/request-to-use/'
 const CHECK_EMAIL_PATH = '/request-to-use/check-email'
 const REDIRECT_TIMEOUT_MS = 60_000
-// The service's own steps of a sign-out, before it lands back on a page
-const SIGN_OUT_PATHS = ['/auth/sign-out', '/login/signed-out']
+const SIGNED_OUT_PATH = '/manage/start-page'
 
 /**
  * Prepares a Defra ID account for the scenario. It becomes `world.defraIdUser`,
@@ -174,6 +173,7 @@ async function continueWithEmailIfAsked(page) {
  * Waits until the browser has left the service for Defra ID, as it does to
  * sign in or when the service signs the user out.
  * @param {import('playwright').Page} page
+ * @param {{ timeout?: number }} [options] - how long to wait, in ms
  */
 export async function waitForDefraIdPage(
   page,
@@ -188,17 +188,14 @@ export async function waitForDefraIdPage(
  * One Login behind it) only ends its session once its sign-out redirects have
  * all run and sent the browser back to the service. Navigating away earlier
  * leaves the user signed in at Defra ID, which then signs them straight back
- * in, with no sign-in form, the next time they are sent there.
+ * in, with no sign-in form, the next time they are sent there. The service
+ * always ends a sign-out on the start page, in stub and real mode alike.
  * @param {import('playwright').Page} page
  */
 export async function waitForSignOutToFinish(page) {
   const serviceOrigin = new URL(baseUrl).origin
-  // The click returns once the browser has been sent to Defra ID. The stub's
-  // redirects can finish before then, so not leaving the service is fine.
-  await waitForDefraIdPage(page, { timeout: 5000 }).catch(() => {})
   await page.waitForURL(
-    (url) =>
-      url.origin === serviceOrigin && !SIGN_OUT_PATHS.includes(url.pathname),
+    (url) => url.origin === serviceOrigin && url.pathname === SIGNED_OUT_PATH,
     { timeout: REDIRECT_TIMEOUT_MS }
   )
 }

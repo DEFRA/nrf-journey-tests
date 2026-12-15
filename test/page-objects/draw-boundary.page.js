@@ -209,8 +209,10 @@ class DrawBoundaryPage extends Page {
     // A short delay between presses: in a headed browser, or with several
     // windows open at once, rapid presses are dropped, so the vertex lands too
     // close to the previous one and is rejected, leaving Done disabled
-    for (let i = 0; i < PAN_STEPS; i++)
-      await this.page.keyboard.press(direction, { delay: 50 })
+    for (let i = 0; i < PAN_STEPS; i++) {
+      await this.page.keyboard.press(direction)
+      await this.page.waitForTimeout(50)
+    }
     await this.placePoint()
   }
 
