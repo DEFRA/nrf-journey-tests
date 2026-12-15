@@ -698,8 +698,10 @@ Then(
       'No NRL reference was captured earlier in this scenario'
     )
     // The quote email goes to the same address and carries the same NRL
-    // reference line, so the certificate link identifies this email
-    const expectedText = `/request-to-use/commitment-certificate/${this.nrfReference}`
+    // reference line, so the certificate link identifies this email. The
+    // operations email can go to the same address with the same link, but
+    // not as the target of a Markdown link, hence the closing bracket
+    const expectedText = `/request-to-use/commitment-certificate/${this.nrfReference})`
     const body = await findNotifyEmail(
       this,
       this.submittedEmail,
@@ -720,6 +722,47 @@ Then(
       'Expected the email to link to the commitment certificate'
     )
     this.certificateEmailBody = body
+  }
+)
+
+// Where the backend sends the Natural England operations email outside
+// production, unless the environment under test configures another address
+const NE_OPERATIONS_EMAIL_ADDRESS =
+  process.env.NE_OPERATIONS_EMAIL_ADDRESS ?? SEED_EMAIL
+
+Then(
+  'the Natural England operations team has been sent the new certificate email',
+  { timeout: 60_000 },
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(
+      this.nrfReference,
+      'No NRL reference was captured earlier in this scenario'
+    )
+    // The address is shared by every run, so the reference line identifies
+    // this scenario's email
+    const expectedText = `NRL reference: ${this.nrfReference}\n`
+    const body = await findNotifyEmail(
+      this,
+      NE_OPERATIONS_EMAIL_ADDRESS,
+      expectedText,
+      this.quoteSubmittedAt ?? this.scenarioStartedAt
+    )
+
+    assert.ok(
+      body,
+      `No Natural England operations email to ${NE_OPERATIONS_EMAIL_ADDRESS} contained "${expectedText}" after all retries — see attached attempt log`
+    )
+    for (const expected of [
+      `Developer email address: ${this.submittedEmail}`,
+      'Local planning authorities: ',
+      `/request-to-use/commitment-certificate/${this.nrfReference}`
+    ]) {
+      assert.ok(
+        body.includes(expected),
+        `Expected the operations email to include "${expected}" but got:\n${body}`
+      )
+    }
   }
 )
 
