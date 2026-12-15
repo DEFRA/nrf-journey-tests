@@ -739,6 +739,10 @@ Then(
       this.nrfReference,
       'No NRL reference was captured earlier in this scenario'
     )
+    assert.ok(
+      this.defraIdUser,
+      'No Defra ID user signed in earlier in this scenario'
+    )
     // The address is shared by every run, so the reference line identifies
     // this scenario's email
     const expectedText = `NRL reference: ${this.nrfReference}\n`
@@ -754,7 +758,7 @@ Then(
       `No Natural England operations email to ${NE_OPERATIONS_EMAIL_ADDRESS} contained "${expectedText}" after all retries — see attached attempt log`
     )
     for (const expected of [
-      `Developer email address: ${this.submittedEmail}`,
+      `Developer email address: ${this.defraIdUser.email}`,
       'Local planning authorities: ',
       `/request-to-use/commitment-certificate/${this.nrfReference}`
     ]) {
