@@ -13,7 +13,8 @@ import {
 import {
   prepareDefraIdUser,
   signInToDefraId,
-  signInWithNamedAccount
+  signInWithNamedAccount,
+  waitForSignOutToFinish
 } from '../support/defra-id/index.js'
 
 /** @typedef {import('../support/world.js').PlaywrightWorld} PlaywrightWorld */
@@ -92,7 +93,7 @@ Given(
     await this.page.waitForURL(/\/request-to-use\/confirmation/)
     this.submittedNrfReference = this.nrfReference
     await this.pageObjects.requestToUseConfirmationPage.signOutLink.click()
-    await this.page.waitForLoadState('load')
+    await waitForSignOutToFinish(this.page)
     await this.pageObjects.reviewQuoteDetailsPage.open(
       '/request-to-use/review-quote-details'
     )
