@@ -5,7 +5,8 @@ import {
   prepareDefraIdUser,
   signInToDefraId,
   signInWithNamedAccount,
-  waitForDefraIdPage
+  waitForDefraIdPage,
+  waitForSignOutToFinish
 } from '../support/defra-id/index.js'
 import { waitForVisible } from '../support/wait-for-visible.js'
 import { clickContinue } from '../support/click-continue.js'
@@ -229,8 +230,7 @@ When(
   /** @this {PlaywrightWorld} */
   async function () {
     await this.pageObjects.enterAddressPage.signOutLink.click()
-    // Defra ID returns to the service in stub mode, or its own page in real mode
-    await this.page.waitForLoadState('load')
+    await waitForSignOutToFinish(this.page)
   }
 )
 
