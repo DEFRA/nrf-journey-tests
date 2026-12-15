@@ -2,7 +2,7 @@
 Feature: Request to use journey
 
   Scenario: Housing developer completes request to use journey
-    Given I have a Defra ID account as an employee
+    Given I have a Defra ID account as an employee that can be emailed
     And I have created a quote for Nature Restoration Levy
 
     And I am on the review and amend quote details page for my quote
@@ -121,7 +121,7 @@ Feature: Request to use journey
       | Developer       | Address                                      | 1 Development Road        |
 
   Scenario: Individual completes request to use journey
-    Given I have a Defra ID account as an individual
+    Given I have a Defra ID account as an individual that can be emailed
     And I have created a quote for Nature Restoration Levy
 
     And I am on the review and amend quote details page for my quote
@@ -173,7 +173,7 @@ Feature: Request to use journey
       | Developer       | Address                                      | 1 Development Road        |
 
   Scenario: Agent completes request to use journey
-    Given I have a Defra ID account as an agent
+    Given I have a Defra ID account as an agent that can be emailed
     And I have created a quote for Nature Restoration Levy
 
     And I am on the review and amend quote details page for my quote

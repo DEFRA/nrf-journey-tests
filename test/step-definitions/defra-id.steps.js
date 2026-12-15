@@ -22,6 +22,18 @@ Given(
   }
 )
 
+// The service emails this account, so in stub mode it holds an address Notify
+// can deliver to. The tag is the user type, so a run holds one such account
+// per user type
+Given(
+  'I have a Defra ID account as an {word} that can be emailed',
+  { timeout: 30_000 },
+  /** @this {PlaywrightWorld} */
+  async function (userType) {
+    await prepareDefraIdUser({ world: this, userType, inboxTag: userType })
+  }
+)
+
 Given(
   'I have another Defra ID account as an {word}',
   { timeout: 30_000 },
