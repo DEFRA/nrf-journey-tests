@@ -14,6 +14,8 @@ Feature: Planning variation questions in the request to use journey
     Given I have created a quote for Nature Restoration Levy
     And I am on the review and amend quote details page for my quote
     And I have submitted my request to use the levy
+    And I have created a quote for Nature Restoration Levy
+    And I am on the review and amend quote details page for my quote
     And I continue
     When I accept the levy amount
     And I say the development is an amendment
@@ -25,9 +27,9 @@ Feature: Planning variation questions in the request to use journey
     When I am on the start page
     And I start a new quote
     And I select "I am ready to request to use the nature restoration levy" as what I would like to do
-    And I enter my NRL reference
+    And I enter the NRL reference of my submitted request
     And I enter "nrfjourneytests@gmail.com" as my email
-    Then I should see that my NRL reference has already been used for a previous commitment
+    Then I should see that the NRL reference of my submitted request has already been used for a previous commitment
 
   Scenario: Entering the NRL reference for an original planning permission with a different boundary
     Given I have created a quote for Nature Restoration Levy

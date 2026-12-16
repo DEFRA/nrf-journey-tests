@@ -17,8 +17,8 @@ class RequestToUseConfirmationPage extends Page {
     return this.page.locator('h2', { hasText: 'What happens next' })
   }
 
-  get signOutLink() {
-    return this.page.getByRole('link', { name: 'Sign out' })
+  get signOutButton() {
+    return this.page.getByRole('button', { name: 'Sign out' })
   }
 }
 
