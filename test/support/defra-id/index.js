@@ -43,10 +43,12 @@ const SIGNED_OUT_PATH = '/manage/start-page'
  * A real account has a fixed email address. The stub makes one up for each
  * account so parallel scenarios don't clash. Two options give the stub account
  * a fixed address instead, and then no other scenario may register the same
- * address while this one runs: the stub lists a sign-in link per account and
- * resolves a link by email, and the service keys the request to use user on
- * the email address, so a second Defra ID signing in with it takes the first
- * one's user over. `useRealEmail` gives it the real account's email address,
+ * address while this one runs. On the stub a second registration with an
+ * email removes the first, so the first scenario then signs in as a different
+ * Defra ID and cannot sign in at all once the second has expired. And the
+ * service keys the request to use user on the email address, so a second
+ * Defra ID signing in with it takes the first one's user over.
+ * `useRealEmail` gives it the real account's email address,
  * as in real mode, for a scenario the service emails the account in: Notify
  * delivers only to addresses allowed for its key. `useSeedEmail` gives it the
  * shared test mailbox's address, so the account matches a quote created with
