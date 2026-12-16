@@ -744,8 +744,10 @@ Then(
       'No Defra ID user signed in earlier in this scenario'
     )
     // The address is shared by every run, so the reference line identifies
-    // this scenario's email
-    const expectedText = `NRL reference: ${this.nrfReference}\n`
+    // this scenario's email. The developer's quote and certificate emails
+    // to the same address also carry that line, so match the line after it,
+    // which only the operations email has
+    const expectedText = `NRL reference: ${this.nrfReference}\nDeveloper email address:`
     const body = await findNotifyEmail(
       this,
       NE_OPERATIONS_EMAIL_ADDRESS,
