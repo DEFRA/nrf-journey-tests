@@ -155,7 +155,6 @@ services:
       - DEFRA_ID_SERVICE_ID=service-test
       - DEFRA_ID_SCOPES=openid,offline_access
       - DEFRA_ID_REDIRECT_HOSTS=http://defra-id-stub.localhost:3200
-      - DEFRA_ID_SIGN_OUT_WITH_POST=false
       - FRONTEND_BASE_URL=http://localhost:3000
       - COOKIE_PASSWORD=nrf-frontend-secure-cookie-password-must-be-32-chars-minimum-abc123
       - NRF_BACKEND_API_URL=http://nrf-backend:3001

@@ -139,7 +139,6 @@ DEFRA_ID_CLIENT_SECRET=test_value \
 DEFRA_ID_SERVICE_ID=service-test \
 DEFRA_ID_SCOPES=openid,offline_access \
 DEFRA_ID_REDIRECT_HOSTS=http://defra-id-stub.localhost:3200 \
-DEFRA_ID_SIGN_OUT_WITH_POST=false \
 NRF_BACKEND_API_URL=http://localhost:3001 \
 CDP_UPLOADER_URL=http://localhost:7337 \
 REDIS_HOST=localhost \
