@@ -5,8 +5,11 @@ import { clickContinue } from '../support/click-continue.js'
 import { findNotifyEmail } from '../support/find-notify-email.js'
 import { assertSummaryRow } from '../support/assert-summary-row.js'
 import { isAdminSignInOff } from '../support/base-url.js'
-import { SEED_EMAIL } from '../support/test-mailbox.js'
-import { seedQuoteViaFrontend, LARGER_POLYGON } from '../support/seed-quote.js'
+import {
+  seedQuoteViaFrontend,
+  SEED_EMAIL,
+  LARGER_POLYGON
+} from '../support/seed-quote.js'
 import {
   prepareDefraIdUser,
   signInToDefraId,
@@ -45,80 +48,55 @@ Given(
   }
 )
 
-/**
- * Submitting from Check your answers is what gives the quote its commitment
- * certificate, which the original NRL reference lookup requires. The session
- * survives the submission, so the review page can be reopened afterwards. An
- * employee signs in to complete the journey; `inboxTag` gives that account an
- * address the service's confirmation email can be delivered to.
- * @this {PlaywrightWorld}
- * @param {{ inboxTag?: string }} [options]
- */
-async function submitRequestToUse({ inboxTag } = {}) {
-  // Continuing from the review page calculates the levy and saves it to the
-  // session, which Check your answers sends to the backend
-  await clickContinue(this.page)
-  await this.page.waitForURL(/\/request-to-use\/accept-levy/)
-  // Check your answers fails with the incomplete answers page until every
-  // answer has been given, so an employee signs in and completes the journey
-  // before submitting. The step signs out again afterwards so the journey
-  // continues in its previous signed-out state, which the later pages (eg
-  // who the levy is for) depend on
-  await prepareDefraIdUser({ world: this, userType: 'employee', inboxTag })
-  await this.pageObjects.enterAddressPage.open()
-  await signInToDefraId(this)
-  const {
-    acceptLevyPage,
-    variationPage,
-    enterAddressPage,
-    reviewDetailsPage,
-    requestToUseCheckYourAnswersPage
-  } = this.pageObjects
-  await acceptLevyPage.open()
-  await acceptLevyPage.acceptAmount()
-  await clickContinue(this.page)
-  await this.page.waitForURL(/\/request-to-use\/variation/)
-  await variationPage.chooseNo()
-  await clickContinue(this.page)
-  await this.page.waitForURL(/\/request-to-use\/enter-address/)
-  await enterAddressPage.fillAddressDetails()
-  await enterAddressPage.confirm()
-  await waitForReviewDetailsPage(this)
-  await reviewDetailsPage.confirm()
-  await this.page.waitForURL(/\/request-to-use\/read-this/)
-  await clickContinue(this.page)
-  await waitForCheckYourAnswersPage(this)
-  await requestToUseCheckYourAnswersPage.confirm()
-  await this.page.waitForURL(/\/request-to-use\/confirmation/)
-  this.submittedNrfReference = this.nrfReference
-  await this.pageObjects.requestToUseConfirmationPage.signOutLink.click()
-  await waitForSignOutToFinish(this.page)
-  await this.pageObjects.reviewQuoteDetailsPage.open(
-    '/request-to-use/review-quote-details'
-  )
-}
-
-// For a scenario that does not read the confirmation email: the account signs
-// in on an address made up for it, which Notify cannot deliver to. A scenario
-// that reads the email uses the step below
+// Submitting from Check your answers is what gives the quote its commitment
+// certificate, which the original NRL reference lookup requires. The session
+// survives the submission, so the review page can be reopened afterwards.
 Given(
   'I have submitted my request to use the levy',
   { timeout: 120_000 },
   /** @this {PlaywrightWorld} */
   async function () {
-    await submitRequestToUse.call(this)
-  }
-)
-
-// The account that committed holds an address of its own on the test mailbox,
-// so the confirmation email to it can be read without clashing with a scenario
-// that committed as an employee
-Given(
-  'I have submitted my request to use the levy from an account that can be emailed',
-  { timeout: 120_000 },
-  /** @this {PlaywrightWorld} */
-  async function () {
-    await submitRequestToUse.call(this, { inboxTag: 'certificate-owner' })
+    // Continuing from the review page calculates the levy and saves it to the
+    // session, which Check your answers sends to the backend
+    await clickContinue(this.page)
+    await this.page.waitForURL(/\/request-to-use\/accept-levy/)
+    // Check your answers fails with the incomplete answers page until every
+    // answer has been given, so an employee signs in and completes the journey
+    // before submitting. The step signs out again afterwards so the journey
+    // continues in its previous signed-out state, which the later pages (eg
+    // who the levy is for) depend on
+    await prepareDefraIdUser({ world: this, userType: 'employee' })
+    await this.pageObjects.enterAddressPage.open()
+    await signInToDefraId(this)
+    const {
+      acceptLevyPage,
+      variationPage,
+      enterAddressPage,
+      reviewDetailsPage,
+      requestToUseCheckYourAnswersPage
+    } = this.pageObjects
+    await acceptLevyPage.open()
+    await acceptLevyPage.acceptAmount()
+    await clickContinue(this.page)
+    await this.page.waitForURL(/\/request-to-use\/variation/)
+    await variationPage.chooseNo()
+    await clickContinue(this.page)
+    await this.page.waitForURL(/\/request-to-use\/enter-address/)
+    await enterAddressPage.fillAddressDetails()
+    await enterAddressPage.confirm()
+    await waitForReviewDetailsPage(this)
+    await reviewDetailsPage.confirm()
+    await this.page.waitForURL(/\/request-to-use\/read-this/)
+    await clickContinue(this.page)
+    await waitForCheckYourAnswersPage(this)
+    await requestToUseCheckYourAnswersPage.confirm()
+    await this.page.waitForURL(/\/request-to-use\/confirmation/)
+    this.submittedNrfReference = this.nrfReference
+    await this.pageObjects.requestToUseConfirmationPage.signOutLink.click()
+    await waitForSignOutToFinish(this.page)
+    await this.pageObjects.reviewQuoteDetailsPage.open(
+      '/request-to-use/review-quote-details'
+    )
   }
 )
 
@@ -770,6 +748,20 @@ When(
     await this.pageObjects.commitmentCertificatePage.open(
       linkMatch[1].replace('/request-to-use/commitment-certificate/', '')
     )
+  }
+)
+
+// For a scenario that has not read the confirmation email, for example one
+// whose account holds an address Notify cannot deliver to
+When(
+  'I open my commitment certificate',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(
+      this.nrfReference,
+      'No NRL reference was captured earlier in this scenario'
+    )
+    await this.pageObjects.commitmentCertificatePage.open(this.nrfReference)
   }
 )
 

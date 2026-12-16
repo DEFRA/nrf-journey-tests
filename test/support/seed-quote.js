@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { baseUrl } from './base-url.js'
 import { findNotifyEmail } from './find-notify-email.js'
-import { SEED_EMAIL } from './test-mailbox.js'
+
+export const SEED_EMAIL = 'nrfjourneytests@gmail.com'
 
 // A small WGS84 (lon/lat) triangle near Aylsham, Norfolk — the area the draw
 // journeys search for — that intersects a locally seeded EDP, so the boundary

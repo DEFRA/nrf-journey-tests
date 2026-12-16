@@ -22,15 +22,16 @@ Given(
   }
 )
 
-// The service emails this account, so in stub mode it holds an address Notify
-// can deliver to. The tag is the user type, so a run holds one such account
-// per user type
+// The service emails this account. In stub mode it then holds the real test
+// account's email address, as in real mode, which Notify can deliver to once
+// that address is allowed for its key. No other scenario may register that
+// address on the stub while this one runs
 Given(
   'I have a Defra ID account as an {word} that can be emailed',
   { timeout: 30_000 },
   /** @this {PlaywrightWorld} */
   async function (userType) {
-    await prepareDefraIdUser({ world: this, userType, inboxTag: userType })
+    await prepareDefraIdUser({ world: this, userType, useRealEmail: true })
   }
 )
 
@@ -43,8 +44,9 @@ Given(
   }
 )
 
-// The quote is created with this account's email address, so the account
-// matches it
+// The quote is created with the shared test mailbox's address, which the stub
+// account then holds, so the account matches it. No other scenario registers
+// that address on the stub
 Given(
   'I have a matching Defra ID account as an {word}',
   { timeout: 30_000 },
@@ -53,7 +55,7 @@ Given(
     await prepareDefraIdUser({
       world: this,
       userType,
-      useRealEmail: true,
+      useSeedEmail: true,
       name: 'matching'
     })
   }

@@ -7,7 +7,7 @@ import { registerStubUser, expireStubUser } from './stub/api.js'
 import { signInWithStub } from './stub/sign-in.js'
 import { signInWithRealDefraId } from './real/sign-in.js'
 import { clickContinue } from '../click-continue.js'
-import { seedMailboxAddress } from '../test-mailbox.js'
+import { SEED_EMAIL } from '../seed-quote.js'
 
 const mode = process.env.DEFRA_ID_MODE || 'real'
 if (mode !== 'real' && mode !== 'stub') {
@@ -35,59 +35,47 @@ const REDIRECT_TIMEOUT_MS = 60_000
 const SIGNED_OUT_PATH = '/manage/start-page'
 
 /**
- * The email address to register a stub user with: a fixed alias of the shared
- * test mailbox when the scenario emails the account, the real account's
- * address when the account should match a quote created with it, and otherwise
- * none, so the stub makes a unique one up.
- * @param {object} params
- * @param {string | undefined} params.inboxTag
- * @param {boolean} params.useRealEmail
- * @param {string} params.realEmail
- * @returns {string | undefined} the email address
- */
-function stubUserEmail({ inboxTag, useRealEmail, realEmail }) {
-  if (inboxTag) {
-    return seedMailboxAddress(inboxTag)
-  }
-  return useRealEmail ? realEmail : undefined
-}
-
-/**
  * Prepares a Defra ID account for the scenario. It becomes `world.defraIdUser`,
  * the account the scenario signs in with, unless `name` is given: a named
  * account is kept aside for a scenario that signs in with more than one.
  * In stub mode it registers the user with the stub, so call it before the
  * browser navigates to the sign-in page (the stub lists users when it renders).
  * A real account has a fixed email address. The stub makes one up for each
- * account so parallel scenarios don't clash, unless `useRealEmail` is passed:
- * the stub account then has the real account's email address, which a scenario
- * can give the quote so that the account matches it, as in real mode. Pass
- * `inboxTag` for an account the service must email: the stub account then has
- * a fixed alias of the shared test mailbox, which Notify can deliver to. It is
- * fixed, so two scenarios that run at the same time must not share a tag: the
- * service keys the request to use user on the email address, and a second
- * Defra ID signing in with it takes the first one's user over.
+ * account so parallel scenarios don't clash. Two options give the stub account
+ * a fixed address instead, and then no other scenario may register the same
+ * address while this one runs: the stub lists a sign-in link per account and
+ * resolves a link by email, and the service keys the request to use user on
+ * the email address, so a second Defra ID signing in with it takes the first
+ * one's user over. `useRealEmail` gives it the real account's email address,
+ * as in real mode, for a scenario the service emails the account in: Notify
+ * delivers only to addresses allowed for its key. `useSeedEmail` gives it the
+ * shared test mailbox's address, so the account matches a quote created with
+ * that address.
  * @param {object} options
  * @param {PlaywrightWorld} options.world
  * @param {import('./users.js').DefraIdUserType} options.userType
  * @param {boolean} [options.useRealEmail]
- * @param {string} [options.inboxTag]
+ * @param {boolean} [options.useSeedEmail]
  * @param {string} [options.name]
  */
 export async function prepareDefraIdUser({
   world,
   userType,
   useRealEmail = false,
-  inboxTag,
+  useSeedEmail = false,
   name
 }) {
   const user = getDefraIdUser(userType)
   const realEmail = process.env[user.emailEnvVar] || user.realEmail
   let accountEmail = realEmail
   if (isStubMode) {
-    const stubUser = await registerStubUser(user, {
-      email: stubUserEmail({ inboxTag, useRealEmail, realEmail })
-    })
+    let email
+    if (useSeedEmail) {
+      email = SEED_EMAIL
+    } else if (useRealEmail) {
+      email = realEmail
+    }
+    const stubUser = await registerStubUser(user, { email })
     world.stubUserIds = [...(world.stubUserIds ?? []), stubUser.userId]
     accountEmail = stubUser.email
   }
