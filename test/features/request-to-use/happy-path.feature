@@ -104,6 +104,7 @@ Feature: Request to use journey
     When I confirm the declaration
     Then I should see the your details have been submitted page
     And I have been sent the request to use confirmation email
+    And the Natural England operations team has been sent the new certificate email
     When I sign out
     And I open the commitment certificate link in the email
     And I sign in to Defra ID
