@@ -92,6 +92,7 @@ Given(
     await requestToUseCheckYourAnswersPage.confirm()
     await this.page.waitForURL(/\/request-to-use\/confirmation/)
     this.submittedNrfReference = this.nrfReference
+    this.requestToUseEmail = this.defraIdUser.email
     await this.pageObjects.requestToUseConfirmationPage.signOutLink.click()
     await waitForSignOutToFinish(this.page)
     await this.pageObjects.reviewQuoteDetailsPage.open(
@@ -444,6 +445,9 @@ When(
   /** @this {PlaywrightWorld} */
   async function () {
     await this.pageObjects.requestToUseCheckYourAnswersPage.confirm()
+    // Whichever account signs in later, the confirmation email goes to the
+    // account that submitted
+    this.requestToUseEmail = this.defraIdUser?.email
   }
 )
 
@@ -697,21 +701,27 @@ Then(
       this.nrfReference,
       'No NRL reference was captured earlier in this scenario'
     )
-    // The quote email goes to the same address and carries the same NRL
-    // reference line, so the certificate link identifies this email. The
-    // operations email can go to the same address with the same link, but
-    // not as the target of a Markdown link, hence the closing bracket
+    assert.ok(
+      this.requestToUseEmail,
+      'No request to use email: the confirmation email goes to the account that submitted the request to use, so submit it earlier in this scenario'
+    )
+    // The email goes to the email address of the Defra ID account that
+    // submitted the request to use, not to the quote's, so it is looked up
+    // there and not at whichever account is signed in now. The operations
+    // email can go to the same address with the same link, but not as the
+    // target of a Markdown link, hence the closing bracket
     const expectedText = `/request-to-use/commitment-certificate/${this.nrfReference})`
+    const recipient = this.requestToUseEmail
     const body = await findNotifyEmail(
       this,
-      this.submittedEmail,
+      recipient,
       expectedText,
       this.quoteSubmittedAt ?? this.scenarioStartedAt
     )
 
     assert.ok(
       body,
-      `No request to use confirmation email to ${this.submittedEmail} contained "${expectedText}" after all retries — see attached attempt log`
+      `No request to use confirmation email to ${recipient} contained "${expectedText}" after all retries — see attached attempt log`
     )
     assert.ok(
       body.includes(`NRL reference: ${this.nrfReference}`),
@@ -791,6 +801,20 @@ When(
     await this.pageObjects.commitmentCertificatePage.open(
       linkMatch[1].replace('/request-to-use/commitment-certificate/', '')
     )
+  }
+)
+
+// For a scenario that has not read the confirmation email, for example one
+// whose account holds an address Notify cannot deliver to
+When(
+  'I open my commitment certificate',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(
+      this.nrfReference,
+      'No NRL reference was captured earlier in this scenario'
+    )
+    await this.pageObjects.commitmentCertificatePage.open(this.nrfReference)
   }
 )
 

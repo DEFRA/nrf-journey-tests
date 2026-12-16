@@ -6,7 +6,6 @@ Feature: Access to the commitment certificate
     And I am on the review and amend quote details page for my quote
     And I have submitted my request to use the levy
     And I have another Defra ID account as an individual
-    And I have been sent the request to use confirmation email
-    When I open the commitment certificate link in the email
+    When I open my commitment certificate
     And I sign in to Defra ID with my other account and am refused the commitment certificate
     Then I should not see a commitment certificate

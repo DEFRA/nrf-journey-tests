@@ -22,6 +22,16 @@ Given(
   }
 )
 
+// The service emails this account, so it needs the address Notify can deliver to
+Given(
+  'I have a Defra ID account as an {word} that can be emailed',
+  { timeout: 30_000 },
+  /** @this {PlaywrightWorld} */
+  async function (userType) {
+    await prepareDefraIdUser({ world: this, userType, stubEmail: 'real' })
+  }
+)
+
 Given(
   'I have another Defra ID account as an {word}',
   { timeout: 30_000 },
@@ -41,7 +51,7 @@ Given(
     await prepareDefraIdUser({
       world: this,
       userType,
-      useRealEmail: true,
+      stubEmail: 'seed',
       name: 'matching'
     })
   }
