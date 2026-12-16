@@ -2,7 +2,7 @@
 Feature: Request to use journey
 
   Scenario: Housing developer completes request to use journey
-    Given I have a Defra ID account as an employee that can be emailed
+    Given I have a Defra ID account as an employee
     And I have created a quote for Nature Restoration Levy
 
     And I am on the review and amend quote details page for my quote
@@ -103,9 +103,8 @@ Feature: Request to use journey
     And I should see "1 Development Road" for "Address" on the check your answers page
     When I confirm the declaration
     Then I should see the your details have been submitted page
-    And I have been sent the request to use confirmation email
     When I sign out
-    And I open the commitment certificate link in the email
+    And I open my commitment certificate
     And I sign in to Defra ID
     Then I should see my commitment certificate
     And the admin quote page should show
@@ -121,7 +120,7 @@ Feature: Request to use journey
       | Developer       | Address                                      | 1 Development Road        |
 
   Scenario: Individual completes request to use journey
-    Given I have a Defra ID account as an individual that can be emailed
+    Given I have a Defra ID account as an individual
     And I have created a quote for Nature Restoration Levy
 
     And I am on the review and amend quote details page for my quote
@@ -161,7 +160,6 @@ Feature: Request to use journey
       | Email address                                | my Defra ID email address  | no          |
     When I confirm the declaration
     Then I should see the your details have been submitted page
-    And I have been sent the request to use confirmation email
     And the admin quote page should show
       | tab             | row                                          | value                     |
       | Details & dates | Planning application type                    | Full planning permission  |
