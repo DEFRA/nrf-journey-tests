@@ -223,6 +223,11 @@ Feature: Request to use journey
     When I confirm the declaration
     Then I should see the your details have been submitted page
     And I have been sent the request to use confirmation email
+    When I sign out
+    And I open the commitment certificate link in the email
+    And I sign in to Defra ID and am shown the organisation picker
+    And I choose "IVY HOUSEBUILDERS LIMITED" on the organisation picker
+    Then I should see my commitment certificate
     And the admin quote page should show
       | tab             | row                                          | value                     |
       | Details & dates | Planning application type                    | Full planning permission  |

@@ -92,6 +92,7 @@ Given(
     await requestToUseCheckYourAnswersPage.confirm()
     await this.page.waitForURL(/\/request-to-use\/confirmation/)
     this.submittedNrfReference = this.nrfReference
+    this.requestToUseEmail = this.defraIdUser.email
     await this.pageObjects.requestToUseConfirmationPage.signOutLink.click()
     await waitForSignOutToFinish(this.page)
     await this.pageObjects.reviewQuoteDetailsPage.open(
@@ -444,6 +445,9 @@ When(
   /** @this {PlaywrightWorld} */
   async function () {
     await this.pageObjects.requestToUseCheckYourAnswersPage.confirm()
+    // Whichever account signs in later, the confirmation email goes to the
+    // account that submitted
+    this.requestToUseEmail = this.defraIdUser?.email
   }
 )
 
@@ -698,16 +702,16 @@ Then(
       'No NRL reference was captured earlier in this scenario'
     )
     assert.ok(
-      this.defraIdUser,
-      'No Defra ID user: the request to use confirmation email goes to the signed-in account, so start the scenario with one'
+      this.requestToUseEmail,
+      'No request to use email: the confirmation email goes to the account that submitted the request to use, so submit it earlier in this scenario'
     )
     // The email goes to the email address of the Defra ID account that
     // submitted the request to use, not to the quote's, so it is looked up
-    // there. The operations email can go to the same address with the same
-    // link, but not as the target of a Markdown link, hence the closing
-    // bracket
+    // there and not at whichever account is signed in now. The operations
+    // email can go to the same address with the same link, but not as the
+    // target of a Markdown link, hence the closing bracket
     const expectedText = `/request-to-use/commitment-certificate/${this.nrfReference})`
-    const recipient = this.defraIdUser.email
+    const recipient = this.requestToUseEmail
     const body = await findNotifyEmail(
       this,
       recipient,

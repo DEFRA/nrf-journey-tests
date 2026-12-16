@@ -41,41 +41,36 @@ const SIGNED_OUT_PATH = '/manage/start-page'
  * In stub mode it registers the user with the stub, so call it before the
  * browser navigates to the sign-in page (the stub lists users when it renders).
  * A real account has a fixed email address. The stub makes one up for each
- * account so parallel scenarios don't clash. Two options give the stub account
- * a fixed address instead, and then no other scenario may register the same
- * address while this one runs. On the stub a second registration with an
- * email removes the first, so the first scenario then signs in as a different
- * Defra ID and cannot sign in at all once the second has expired. And the
- * service keys the request to use user on the email address, so a second
- * Defra ID signing in with it takes the first one's user over.
- * `useRealEmail` gives it the real account's email address,
- * as in real mode, for a scenario the service emails the account in: Notify
- * delivers only to addresses allowed for its key. `useSeedEmail` gives it the
- * shared test mailbox's address, so the account matches a quote created with
- * that address.
+ * account so parallel scenarios don't clash, unless `stubEmail` asks for a
+ * fixed one, and then no other scenario may register the same address while
+ * this one runs. On the stub a second registration with an email removes the
+ * first, so the first scenario then signs in as a different Defra ID and
+ * cannot sign in at all once the second has expired. And the service keys the
+ * request to use user on the email address, so a second Defra ID signing in
+ * with it takes the first one's user over.
+ *
+ * `stubEmail` applies in stub mode only; a real account always signs in on
+ * its own address. `'real'` gives the stub account the real account's email
+ * address, as real mode would, for a scenario the service emails the account
+ * in: Notify delivers only to addresses allowed for its key. `'seed'` gives
+ * it the shared test mailbox's address, so the account matches a quote created
+ * with that address.
  * @param {object} options
  * @param {PlaywrightWorld} options.world
  * @param {import('./users.js').DefraIdUserType} options.userType
- * @param {boolean} [options.useRealEmail]
- * @param {boolean} [options.useSeedEmail]
+ * @param {'real' | 'seed'} [options.stubEmail]
  * @param {string} [options.name]
  */
-export async function prepareDefraIdUser({
-  world,
-  userType,
-  useRealEmail = false,
-  useSeedEmail = false,
-  name
-}) {
+export async function prepareDefraIdUser({ world, userType, stubEmail, name }) {
   const user = getDefraIdUser(userType)
   const realEmail = process.env[user.emailEnvVar] || user.realEmail
   let accountEmail = realEmail
   if (isStubMode) {
     let email
-    if (useSeedEmail) {
-      email = SEED_EMAIL
-    } else if (useRealEmail) {
+    if (stubEmail === 'real') {
       email = realEmail
+    } else if (stubEmail === 'seed') {
+      email = SEED_EMAIL
     }
     const stubUser = await registerStubUser(user, { email })
     world.stubUserIds = [...(world.stubUserIds ?? []), stubUser.userId]
