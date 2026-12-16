@@ -103,6 +103,7 @@ Feature: Request to use journey
     And I should see "1 Development Road" for "Address" on the check your answers page
     When I confirm the declaration
     Then I should see the your details have been submitted page
+    And the Natural England operations team has been sent the new certificate email
     When I sign out
     And I open my commitment certificate
     And I sign in to Defra ID
