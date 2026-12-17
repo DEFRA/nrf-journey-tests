@@ -49,8 +49,9 @@ Given(
 )
 
 // Submitting from Check your answers is what gives the quote its commitment
-// certificate, which the original NRL reference lookup requires. The session
-// survives the submission, so the review page can be reopened afterwards.
+// certificate, which the original NRL reference lookup requires. Signing out
+// afterwards clears every journey's answers, so a scenario that goes on to
+// amend the planning permission creates another quote.
 Given(
   'I have submitted my request to use the levy',
   { timeout: 120_000 },
@@ -93,11 +94,8 @@ Given(
     await this.page.waitForURL(/\/request-to-use\/confirmation/)
     this.submittedNrfReference = this.nrfReference
     this.requestToUseEmail = this.defraIdUser.email
-    await this.pageObjects.requestToUseConfirmationPage.signOutLink.click()
+    await this.pageObjects.requestToUseConfirmationPage.signOutButton.click()
     await waitForSignOutToFinish(this.page)
-    await this.pageObjects.reviewQuoteDetailsPage.open(
-      '/request-to-use/review-quote-details'
-    )
   }
 )
 
@@ -115,13 +113,13 @@ Then(
 )
 
 Then(
-  'I should see that my NRL reference has already been used for a previous commitment',
+  'I should see that the NRL reference of my submitted request has already been used for a previous commitment',
   /** @this {PlaywrightWorld} */
   async function () {
     await this.page.waitForURL(/\/request-to-use\/already-committed/)
     const heading = this.page.getByRole('heading', {
       level: 1,
-      name: `${this.nrfReference} has already been used for a previous commitment`
+      name: `${this.submittedNrfReference} has already been used for a previous commitment`
     })
     await waitForVisible(this.page, heading, 'the already committed heading')
   }
@@ -145,16 +143,39 @@ When(
   }
 )
 
+/**
+ * Says the user has an NRL reference, then enters it.
+ * @param {object} params
+ * @param {PlaywrightWorld} params.world
+ * @param {string} params.reference
+ */
+async function enterNrlReference({ world, reference }) {
+  await world.pageObjects.haveNrlReferencePage.selectAnswer('Yes')
+  await clickContinue(world.page)
+  await world.pageObjects.enterNrlReferencePage.fillNrlReference(reference)
+  await clickContinue(world.page)
+}
+
 When(
   'I enter my NRL reference',
   /** @this {PlaywrightWorld} */
   async function () {
-    await this.pageObjects.haveNrlReferencePage.selectAnswer('Yes')
-    await clickContinue(this.page)
-    await this.pageObjects.enterNrlReferencePage.fillNrlReference(
-      this.nrfReference
+    await enterNrlReference({ world: this, reference: this.nrfReference })
+  }
+)
+
+When(
+  'I enter the NRL reference of my submitted request',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(
+      this.submittedNrfReference,
+      'No request to use was submitted earlier in this scenario'
     )
-    await clickContinue(this.page)
+    await enterNrlReference({
+      world: this,
+      reference: this.submittedNrfReference
+    })
   }
 )
 

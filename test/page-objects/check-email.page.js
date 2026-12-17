@@ -29,8 +29,8 @@ class CheckEmailPage extends Page {
     return this.page.getByRole('link', { name: 'Back', exact: true })
   }
 
-  get signOutLink() {
-    return this.page.getByRole('link', { name: 'Sign out', exact: true })
+  get signOutButton() {
+    return this.page.getByRole('button', { name: 'Sign out', exact: true })
   }
 }
 

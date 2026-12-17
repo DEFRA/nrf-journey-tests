@@ -223,13 +223,13 @@ Then(
 )
 
 Then(
-  'I should see the sign out link',
+  'I should see the sign out button',
   /** @this {PlaywrightWorld} */
   async function () {
     await waitForVisible(
       this.page,
-      this.pageObjects.enterAddressPage.signOutLink,
-      'the sign out link'
+      this.pageObjects.enterAddressPage.signOutButton,
+      'the sign out button'
     )
   }
 )
@@ -239,7 +239,7 @@ When(
   { timeout: 60_000 },
   /** @this {PlaywrightWorld} */
   async function () {
-    await this.pageObjects.enterAddressPage.signOutLink.click()
+    await this.pageObjects.enterAddressPage.signOutButton.click()
     await waitForSignOutToFinish(this.page)
   }
 )
@@ -342,15 +342,15 @@ async function expectCheckEmailPage(world) {
     'the option to sign in again'
   )
   // It comes straight after signing in, so it has no back link, and before
-  // the enter address page, so it has no sign out link
+  // the enter address page, so it has no sign out button
   assert.equal(
     await checkEmailPage.backLink.count(),
     0,
     'the page has a back link'
   )
   assert.equal(
-    await checkEmailPage.signOutLink.count(),
+    await checkEmailPage.signOutButton.count(),
     0,
-    'the page has a sign out link'
+    'the page has a sign out button'
   )
 }
