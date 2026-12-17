@@ -43,6 +43,7 @@ import { ReviewDetailsPage } from '../page-objects/review-details.page.js'
 import { ReadThisPage } from '../page-objects/read-this.page.js'
 import { AnalyticsInternalPage } from '../page-objects/analytics-internal.page.js'
 import { AdminQuotePage } from '../page-objects/admin-quote.page.js'
+import { AdminBulkDeleteQuotesPage } from '../page-objects/admin-bulk-delete-quotes.page.js'
 import { AdminPrivateBetaUsersPage } from '../page-objects/admin-private-beta-users.page.js'
 import { PrivateBetaSignupPage } from '../page-objects/private-beta-signup.page.js'
 import {
@@ -103,6 +104,25 @@ function browserProxy() {
 }
 
 export class PlaywrightWorld extends World {
+  #nrfReference
+
+  // Every quote the scenario creates, which the After hook deletes if the
+  // scenario passes
+  createdReferences = []
+
+  // The scenario's latest quote. Creating another quote replaces it, so each
+  // one is also kept in createdReferences.
+  get nrfReference() {
+    return this.#nrfReference
+  }
+
+  set nrfReference(reference) {
+    this.#nrfReference = reference
+    if (!this.createdReferences.includes(reference)) {
+      this.createdReferences.push(reference)
+    }
+  }
+
   async openBrowser(sessionName) {
     if (isBrowserStack) {
       const remote = await connectBrowserStack(sessionName)
@@ -195,6 +215,10 @@ export class PlaywrightWorld extends World {
       readThisPage: new ReadThisPage(this.page, baseUrl),
       analyticsInternalPage: new AnalyticsInternalPage(this.page, baseUrl),
       adminQuotePage: new AdminQuotePage(this.page, adminBaseUrl),
+      adminBulkDeleteQuotesPage: new AdminBulkDeleteQuotesPage(
+        this.page,
+        adminBaseUrl
+      ),
       adminPrivateBetaUsersPage: new AdminPrivateBetaUsersPage(
         this.page,
         adminBaseUrl

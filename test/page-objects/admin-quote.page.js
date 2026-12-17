@@ -18,14 +18,6 @@ class AdminQuotePage extends Page {
   tab(name) {
     return this.page.getByRole('tab', { name })
   }
-
-  async delete(reference) {
-    await super.open(`/quote/${reference}/delete`)
-    await this.page
-      .getByRole('button', { name: 'Yes, delete this quote' })
-      .click()
-    await this.page.waitForURL(/notification=quote-deleted/)
-  }
 }
 
 export { AdminQuotePage }

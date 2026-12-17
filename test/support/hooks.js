@@ -14,32 +14,37 @@ import { isAdminSignInOff } from './base-url.js'
 let failedCount = 0
 
 /**
- * Deletes the quotes the scenario gave a commitment certificate, in the admin
- * frontend. A certificate holds EDP capacity, so certificates left behind by
- * every run would use up the EDP and fail the capacity check on continuing
- * from the review page.
- * @param {import('./world.js').PlaywrightWorld} world
+ * Deletes the quotes a passing scenario created, in one batch in the admin
+ * frontend, so they don't build up. Quotes given a commitment certificate
+ * also hold EDP capacity, which left behind would in time fail the capacity
+ * check on continuing from the review page. A scenario that didn't pass
+ * keeps its quotes, to look into why.
+ * @param {object} params
+ * @param {import('./world.js').PlaywrightWorld} params.world
+ * @param {boolean} params.passed - whether the scenario passed
  */
-async function deleteCommittedQuotes(world) {
-  if (world.committedReferences.length === 0) return
-  if (!isAdminSignInOff) {
+async function deleteCreatedQuotes({ world, passed }) {
+  const references = world.createdReferences
+  if (references.length === 0) return
+  if (!passed || !isAdminSignInOff) {
+    const reason = !passed
+      ? 'the scenario did not pass'
+      : `admin sign-in is on in ${process.env.ENVIRONMENT}`
     world.attach(
-      `Committed quotes not deleted: admin sign-in is on in ${process.env.ENVIRONMENT}`,
+      `Quotes kept, as ${reason}: ${references.join(', ')}`,
       'text/plain'
     )
     return
   }
-  for (const reference of world.committedReferences) {
-    try {
-      await world.pageObjects.adminQuotePage.delete(reference)
-    } catch (error) {
-      // Left behind, the quote only holds a little capacity, so a failed
-      // delete doesn't fail the scenario
-      world.attach(
-        `Committed quote ${reference} not deleted: ${error.message}`,
-        'text/plain'
-      )
-    }
+  try {
+    await world.pageObjects.adminBulkDeleteQuotesPage.deleteQuotes(references)
+  } catch (error) {
+    // Quotes left behind cost little, so a failed delete doesn't fail the
+    // scenario
+    world.attach(
+      `Quotes not deleted (${references.join(', ')}): ${error.message}`,
+      'text/plain'
+    )
   }
 }
 
@@ -51,15 +56,14 @@ Before({ timeout: 120_000 }, async function ({ pickle }) {
   // Recorded before any quote email is sent, so the email lookup can ignore
   // older emails (reused NRL references across runs share the Notify account).
   this.scenarioStartedAt = new Date().toISOString()
-  // The quotes given a commitment certificate, which the After hook deletes
-  this.committedReferences = []
   await this.openBrowser(pickle.name)
   await this.pageObjects.analyticsInternalPage.open()
   await this.pageObjects.analyticsInternalPage.disableAnalytics()
 })
 
 After({ timeout: 90_000 }, async function (scenario) {
-  if (scenario.result?.status === Status.FAILED) {
+  const failed = scenario.result?.status === Status.FAILED
+  if (failed) {
     // A failed attempt that will be retried doesn't count: only the final
     // outcome decides whether the run is marked as failed
     if (!scenario.willBeRetried) failedCount++
@@ -73,7 +77,6 @@ After({ timeout: 90_000 }, async function (scenario) {
   }
   if (isBrowserStack) {
     try {
-      const failed = scenario.result?.status === Status.FAILED
       await setSessionStatus(
         this.page,
         failed ? 'failed' : 'passed',
@@ -84,7 +87,10 @@ After({ timeout: 90_000 }, async function (scenario) {
     }
   }
   // After the screenshot, which must show the page the scenario failed on
-  await deleteCommittedQuotes(this)
+  await deleteCreatedQuotes({
+    world: this,
+    passed: scenario.result?.status === Status.PASSED
+  })
   await cleanUpDefraIdUser(this)
   await this.closeBrowser()
 })

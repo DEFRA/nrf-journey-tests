@@ -99,9 +99,6 @@ Given(
     await this.page.waitForURL(/\/request-to-use\/read-this/)
     await clickContinue(this.page)
     await waitForCheckYourAnswersPage(this)
-    // Recorded before submitting, so the After hook deletes the quote even if
-    // the confirmation page never shows
-    this.committedReferences.push(this.nrfReference)
     await requestToUseCheckYourAnswersPage.confirm()
     await this.page.waitForURL(/\/request-to-use\/confirmation/)
     this.submittedNrfReference = this.nrfReference
@@ -478,7 +475,6 @@ When(
   /** @this {PlaywrightWorld} */
   async function () {
     await this.pageObjects.requestToUseCheckYourAnswersPage.confirm()
-    this.committedReferences.push(this.nrfReference)
     // Whichever account signs in later, the confirmation email goes to the
     // account that submitted
     this.requestToUseEmail = this.defraIdUser?.email
