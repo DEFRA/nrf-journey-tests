@@ -49,7 +49,7 @@ import {
   connectBrowserStack,
   enableIosAutoWait
 } from './browserstack.js'
-import { baseUrl, adminBaseUrl } from './base-url.js'
+import { baseUrl, adminBaseUrl, isLocalStack } from './base-url.js'
 
 // Real remote devices are slower than a local headless browser.
 setDefaultTimeout(isBrowserStack ? 60000 : 15000)
@@ -87,7 +87,7 @@ const debugPerformanceArgs = [
 // CDP test containers reach the internet (Defra ID) only through HTTP_PROXY, but
 // the CDP-hosted frontend must be reached directly.
 function browserProxy() {
-  if (!process.env.HTTP_PROXY || process.env.ENVIRONMENT === undefined) {
+  if (!process.env.HTTP_PROXY || isLocalStack) {
     return {}
   }
   const { origin, username, password } = new URL(process.env.HTTP_PROXY)
