@@ -1,6 +1,13 @@
 import { Page } from './page.js'
 import { waitForVisible } from '../support/wait-for-visible.js'
 
+/**
+ * The request behind a change to the list.
+ * @typedef {object} PrivateBetaRequest
+ * @property {string} requestor Name of the person who asked for the change
+ * @property {string} jiraTicket Jira ticket of the request
+ */
+
 class AdminPrivateBetaUsersPage extends Page {
   open() {
     return super.open('/private-beta-users')
@@ -8,14 +15,9 @@ class AdminPrivateBetaUsersPage extends Page {
 
   async openAndWait() {
     await this.open()
-    await waitForVisible(
-      this.page,
-      this.pageHeading.filter({ hasText: 'Private beta users' }),
-      'the private beta users heading'
-    )
+    await this.waitForList()
   }
 
-  /** The row of the user with the given email address */
   userRow(email) {
     return this.page.locator('table tbody tr').filter({ hasText: email })
   }
@@ -23,9 +25,10 @@ class AdminPrivateBetaUsersPage extends Page {
   /**
    * Adds a user and waits for the list they then appear on.
    *
-   * @param {{ email: string, requestor: string, jiraTicket: string }} user
+   * @param {PrivateBetaRequest & { email: string }} user
    */
   async addUser(user) {
+    await this.waitForList()
     await this.page
       .getByRole('button', { name: 'Add a private beta user' })
       .click()
@@ -43,11 +46,11 @@ class AdminPrivateBetaUsersPage extends Page {
   /**
    * Removes a user and waits for the list they then disappear from.
    *
-   * @param {string} email
-   * @param {{ requestor: string, jiraTicket: string }} request
+   * @param {PrivateBetaRequest & { email: string }} user
    */
-  async removeUser(email, request) {
-    await this.userRow(email)
+  async removeUser(user) {
+    await this.waitForList()
+    await this.userRow(user.email)
       .getByRole('link', { name: /^Remove/ })
       .click()
     await waitForVisible(
@@ -55,16 +58,44 @@ class AdminPrivateBetaUsersPage extends Page {
       this.pageHeading.filter({ hasText: 'Remove this private beta user?' }),
       'the remove private beta user heading'
     )
-    await this.fillRequest(request)
+    await this.fillRequest(user)
     await this.page
       .getByRole('button', { name: 'Yes, remove this private beta user' })
       .click()
     await this.waitForList()
   }
 
-  async fillRequest({ requestor, jiraTicket }) {
-    await this.page.getByLabel('Requester', { exact: true }).fill(requestor)
-    await this.page.getByLabel('Jira ticket', { exact: true }).fill(jiraTicket)
+  /** @param {PrivateBetaRequest} request */
+  async fillRequest(request) {
+    await this.page
+      .getByLabel('Requester', { exact: true })
+      .fill(request.requestor)
+    await this.page
+      .getByLabel('Jira ticket', { exact: true })
+      .fill(request.jiraTicket)
+  }
+
+  /**
+   * What the list shows for one user.
+   *
+   * @param {string} email
+   * @returns {Promise<string[]>} The trimmed text of each cell in the user's row
+   */
+  async userRowCells(email) {
+    const row = this.userRow(email)
+    await waitForVisible(this.page, row, `the row for ${email}`)
+    return row
+      .locator('td')
+      .evaluateAll((cells) => cells.map((cell) => cell.textContent.trim()))
+  }
+
+  /**
+   * @param {string} email
+   * @returns {Promise<boolean>} Whether the list has a row for the user
+   */
+  async hasUser(email) {
+    await this.waitForList()
+    return (await this.userRow(email).count()) > 0
   }
 
   async waitForList() {
