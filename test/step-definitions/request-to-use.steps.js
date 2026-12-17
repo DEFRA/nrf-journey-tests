@@ -40,6 +40,15 @@ Given(
 )
 
 Given(
+  'I have created another quote for Nature Restoration Levy with {int} housing units',
+  { timeout: 120_000 },
+  /** @this {PlaywrightWorld} */
+  async function (housingUnits) {
+    await seedQuoteViaFrontend(this, { housingUnits })
+  }
+)
+
+Given(
   'I have created another quote for Nature Restoration Levy with a different boundary',
   { timeout: 120_000 },
   /** @this {PlaywrightWorld} */
@@ -90,6 +99,9 @@ Given(
     await this.page.waitForURL(/\/request-to-use\/read-this/)
     await clickContinue(this.page)
     await waitForCheckYourAnswersPage(this)
+    // Recorded before submitting, so the After hook deletes the quote even if
+    // the confirmation page never shows
+    this.committedReferences.push(this.nrfReference)
     await requestToUseCheckYourAnswersPage.confirm()
     await this.page.waitForURL(/\/request-to-use\/confirmation/)
     this.submittedNrfReference = this.nrfReference
@@ -466,6 +478,7 @@ When(
   /** @this {PlaywrightWorld} */
   async function () {
     await this.pageObjects.requestToUseCheckYourAnswersPage.confirm()
+    this.committedReferences.push(this.nrfReference)
     // Whichever account signs in later, the confirmation email goes to the
     // account that submitted
     this.requestToUseEmail = this.defraIdUser?.email
