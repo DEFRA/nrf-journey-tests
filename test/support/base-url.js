@@ -11,7 +11,8 @@ export const adminBaseUrl = process.env.ENVIRONMENT
   : process.env.ADMIN_BASE_URL || 'http://localhost:3002'
 
 // The admin frontend needs an Entra ID sign-in the tests can't do, except
-// locally and in test, where sign-in is switched off.
-export const isAdminSignInOff = [undefined, 'test'].includes(
-  process.env.ENVIRONMENT
-)
+// locally and in test, where sign-in is switched off. The pull request
+// workflow sets ENVIRONMENT to an empty string for the local stack it starts,
+// so that counts as local too.
+export const isAdminSignInOff =
+  !process.env.ENVIRONMENT || process.env.ENVIRONMENT === 'test'
