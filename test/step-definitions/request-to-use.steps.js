@@ -4,7 +4,7 @@ import { waitForVisible } from '../support/wait-for-visible.js'
 import { clickContinue } from '../support/click-continue.js'
 import { findNotifyEmail } from '../support/find-notify-email.js'
 import { assertSummaryRow } from '../support/assert-summary-row.js'
-import { isAdminSignInOff } from '../support/base-url.js'
+import { whenAdminSignInIsOff } from '../support/when-admin-sign-in-is-off.js'
 import {
   seedQuoteViaFrontend,
   SEED_EMAIL,
@@ -618,21 +618,22 @@ Then(
   'the admin quote page should show',
   /** @this {PlaywrightWorld} */
   async function (expectedRows) {
-    if (!isAdminSignInOff) {
-      this.attach(
-        `Admin quote page not checked: admin sign-in is on in ${process.env.ENVIRONMENT}`,
-        'text/plain'
-      )
-      return
-    }
+    await whenAdminSignInIsOff({
+      world: this,
+      run: async () => {
+        const { adminQuotePage } = this.pageObjects
+        await adminQuotePage.openAndWait(this.nrfReference)
 
-    const { adminQuotePage } = this.pageObjects
-    await adminQuotePage.openAndWait(this.nrfReference)
-
-    for (const [tab, key, value] of expectedRows.rows()) {
-      await adminQuotePage.tab(tab).click()
-      await assertSummaryRow(adminQuotePage, key, expectedRowValue(this, value))
-    }
+        for (const [tab, key, value] of expectedRows.rows()) {
+          await adminQuotePage.tab(tab).click()
+          await assertSummaryRow(
+            adminQuotePage,
+            key,
+            expectedRowValue(this, value)
+          )
+        }
+      }
+    })
   }
 )
 

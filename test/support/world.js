@@ -43,6 +43,7 @@ import { ReviewDetailsPage } from '../page-objects/review-details.page.js'
 import { ReadThisPage } from '../page-objects/read-this.page.js'
 import { AnalyticsInternalPage } from '../page-objects/analytics-internal.page.js'
 import { AdminQuotePage } from '../page-objects/admin-quote.page.js'
+import { AdminPrivateBetaUsersPage } from '../page-objects/admin-private-beta-users.page.js'
 import { PrivateBetaSignupPage } from '../page-objects/private-beta-signup.page.js'
 import {
   isBrowserStack,
@@ -193,7 +194,11 @@ export class PlaywrightWorld extends World {
       reviewDetailsPage: new ReviewDetailsPage(this.page, baseUrl),
       readThisPage: new ReadThisPage(this.page, baseUrl),
       analyticsInternalPage: new AnalyticsInternalPage(this.page, baseUrl),
-      adminQuotePage: new AdminQuotePage(this.page, adminBaseUrl)
+      adminQuotePage: new AdminQuotePage(this.page, adminBaseUrl),
+      adminPrivateBetaUsersPage: new AdminPrivateBetaUsersPage(
+        this.page,
+        adminBaseUrl
+      )
     }
   }
 
