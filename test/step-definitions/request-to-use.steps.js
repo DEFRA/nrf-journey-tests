@@ -50,6 +50,15 @@ Given(
 )
 
 Given(
+  'I have created another quote for Nature Restoration Levy with {int} housing units',
+  { timeout: 120_000 },
+  /** @this {PlaywrightWorld} */
+  async function (housingUnits) {
+    await seedQuoteViaFrontend(this, { housingUnits })
+  }
+)
+
+Given(
   'I have created another quote for Nature Restoration Levy with a different boundary',
   { timeout: 120_000 },
   /** @this {PlaywrightWorld} */

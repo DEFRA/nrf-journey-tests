@@ -19,6 +19,41 @@ import {
 // process, so failedCount is that worker's count. The FAILED file only needs to exist.
 let failedCount = 0
 
+/**
+ * Deletes the quotes a passing scenario created, in one batch in the admin
+ * frontend, so they don't build up. Quotes given a commitment certificate
+ * also hold EDP capacity, which left behind would in time fail the capacity
+ * check on continuing from the review page. A scenario that didn't pass
+ * keeps its quotes, to look into why.
+ * @param {object} params
+ * @param {import('./world.js').PlaywrightWorld} params.world
+ * @param {boolean} params.passed - whether the scenario passed
+ */
+async function deleteCreatedQuotes({ world, passed }) {
+  const references = world.createdReferences
+  if (references.length === 0) return
+  if (!passed || !isAdminSignInOff) {
+    const reason = !passed
+      ? 'the scenario did not pass'
+      : `admin sign-in is on in ${process.env.ENVIRONMENT}`
+    world.attach(
+      `Quotes kept, as ${reason}: ${references.join(', ')}`,
+      'text/plain'
+    )
+    return
+  }
+  try {
+    await world.pageObjects.adminBulkDeleteQuotesPage.deleteQuotes(references)
+  } catch (error) {
+    // Quotes left behind cost little, so a failed delete doesn't fail the
+    // scenario
+    world.attach(
+      `Quotes not deleted (${references.join(', ')}): ${error.message}`,
+      'text/plain'
+    )
+  }
+}
+
 BeforeAll({ timeout: 120_000 }, async function () {
   if (isBrowserStack) await startBrowserStackLocal()
 })
@@ -50,8 +85,9 @@ Before({ timeout: 120_000 }, async function ({ pickle }) {
   await this.pageObjects.analyticsInternalPage.disableAnalytics()
 })
 
-After({ timeout: 30_000 }, async function (scenario) {
-  if (scenario.result?.status === Status.FAILED) {
+After({ timeout: 90_000 }, async function (scenario) {
+  const failed = scenario.result?.status === Status.FAILED
+  if (failed) {
     // A failed attempt that will be retried doesn't count: only the final
     // outcome decides whether the run is marked as failed
     if (!scenario.willBeRetried) failedCount++
@@ -65,7 +101,6 @@ After({ timeout: 30_000 }, async function (scenario) {
   }
   if (isBrowserStack) {
     try {
-      const failed = scenario.result?.status === Status.FAILED
       await setSessionStatus(
         this.page,
         failed ? 'failed' : 'passed',
@@ -75,6 +110,11 @@ After({ timeout: 30_000 }, async function (scenario) {
       // Session already closed — the BrowserStack dashboard shows it as unmarked
     }
   }
+  // After the screenshot, which must show the page the scenario failed on
+  await deleteCreatedQuotes({
+    world: this,
+    passed: scenario.result?.status === Status.PASSED
+  })
   await cleanUpDefraIdUser(this)
   await this.closeBrowser()
 })

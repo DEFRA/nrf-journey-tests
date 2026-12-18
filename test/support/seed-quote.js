@@ -86,6 +86,7 @@ export const LARGER_BOUNDARY = {
  * @typedef {object} QuoteOptions
  * @property {SeedBoundary} [boundary] - the drawn boundary, if not the default
  * @property {string} [email] - the email address the quote is created with
+ * @property {number} [housingUnits] - the number of housing units, 10 when not given
  */
 
 /**
@@ -93,7 +94,8 @@ export const LARGER_BOUNDARY = {
  */
 async function driveQuoteToCheckYourAnswers({
   boundary = SEED_BOUNDARY,
-  email = SEED_EMAIL
+  email = SEED_EMAIL,
+  housingUnits = 10
 } = {}) {
   const cookies = new Map()
 
@@ -189,15 +191,19 @@ async function driveQuoteToCheckYourAnswers({
     'planning type'
   )
   await postForm('/quote/confirm-housing', { isHousing: 'yes' }, 'housing')
-  await postForm('/quote/unit-number', { housingUnits: '10' }, 'housing units')
+  await postForm(
+    '/quote/unit-number',
+    { housingUnits: String(housingUnits) },
+    'housing units'
+  )
   await postForm(
     '/quote/boundary-type',
     { boundaryEntryType: 'draw' },
     'boundary type'
   )
 
-  // The map's check API returns the boundary blob the save API expects
-  // verbatim — the same hand-off the draw map performs in the browser.
+  // The map's check API keeps its result in session; the save API then saves
+  // that result, the same hand-off the draw map performs in the browser.
   const check = await postJson(
     '/quote/draw-boundary/check',
     { geometry: boundary.polygon },
@@ -217,7 +223,7 @@ async function driveQuoteToCheckYourAnswers({
       'content-type': 'application/json',
       'x-csrf-token': csrfToken
     },
-    body: JSON.stringify({ boundaryGeojson })
+    body: JSON.stringify({})
   })
   assert.equal(
     save.status,
@@ -249,8 +255,9 @@ async function driveQuoteToCheckYourAnswers({
 // steps expect: submittedEmail, nrfReference, quoteSubmittedAt,
 // confirmationEmailBody (fetched from Notify, so NOTIFY_API_KEY is required)
 // and quoteLpaNames, the LPAs the boundary overlaps.
-// Pass a boundary to give the quote one other than the default, or an email
-// address to create it with one other than the default.
+// Pass a boundary to give the quote one other than the default, an email
+// address to create it with one other than the default, or a number of housing
+// units.
 /**
  * @param {import('./world.js').PlaywrightWorld} world
  * @param {QuoteOptions} [options]
