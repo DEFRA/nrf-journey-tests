@@ -1,4 +1,4 @@
-@regression
+@regression @changes-edp-capacity
 Feature: Capacity check on continuing from the review and amend quote details page
 
   # 15,780 housing units is the most a quote can have and all of the EDP's
@@ -8,6 +8,7 @@ Feature: Capacity check on continuing from the review and amend quote details pa
     Given I have created a quote for Nature Restoration Levy
     And I am on the review and amend quote details page for my quote
     And I have submitted my request to use the levy
+    And the EDP can commit to 15780 housing units
     And I have created another quote for Nature Restoration Levy with 15780 housing units
     And I am on the review and amend quote details page for my quote
     When I continue

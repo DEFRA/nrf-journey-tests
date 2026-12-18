@@ -1,5 +1,12 @@
 import fs from 'node:fs'
-import { Before, After, BeforeAll, AfterAll, Status } from '@cucumber/cucumber'
+import {
+  Before,
+  After,
+  BeforeAll,
+  AfterAll,
+  Status,
+  setParallelCanAssign
+} from '@cucumber/cucumber'
 import {
   isBrowserStack,
   setSessionStatus,
@@ -8,6 +15,11 @@ import {
 } from './browserstack.js'
 import { cleanUpDefraIdUser } from './defra-id/index.js'
 import { isAdminSignInOff } from './base-url.js'
+import {
+  canStartAlongside,
+  raiseEdpCapacity,
+  restoreEdpCapacity
+} from './edp-capacity.js'
 import {
   ADMIN_SIGN_IN_OFF_TAG,
   givePrivateBetaAccess,
@@ -54,6 +66,8 @@ async function deleteCreatedQuotes({ world, passed }) {
   }
 }
 
+setParallelCanAssign(canStartAlongside)
+
 BeforeAll({ timeout: 120_000 }, async function () {
   if (isBrowserStack) await startBrowserStackLocal()
 })
@@ -71,6 +85,7 @@ Before({ timeout: 120_000 }, async function ({ pickle }) {
   // older emails (reused NRL references across runs share the Notify account).
   this.scenarioStartedAt = new Date().toISOString()
   await this.openBrowser(pickle.name)
+  await raiseEdpCapacity(this)
 
   if (isWithoutPrivateBetaAccess(pickle)) {
     // The analytics page is behind the private beta gate too, so analytics is
@@ -85,7 +100,7 @@ Before({ timeout: 120_000 }, async function ({ pickle }) {
   await this.pageObjects.analyticsInternalPage.disableAnalytics()
 })
 
-After({ timeout: 90_000 }, async function (scenario) {
+After({ timeout: 150_000 }, async function (scenario) {
   const failed = scenario.result?.status === Status.FAILED
   if (failed) {
     // A failed attempt that will be retried doesn't count: only the final
@@ -111,6 +126,7 @@ After({ timeout: 90_000 }, async function (scenario) {
     }
   }
   // After the screenshot, which must show the page the scenario failed on
+  await restoreEdpCapacity(this)
   await deleteCreatedQuotes({
     world: this,
     passed: scenario.result?.status === Status.PASSED
