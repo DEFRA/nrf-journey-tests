@@ -68,7 +68,10 @@ export async function givePrivateBetaAccess(world) {
     await addInvitedAddressToList(world)
     // The admin visit moved the browser to another site, and the first entry
     // was refused, so the address is entered again to be given access
-    await enterInvitedEmail(world)
+    assert.ok(
+      !(await enterInvitedEmail(world)),
+      `${invitedEmail} was added to the invite list but the access page still refused it`
+    )
   }
   invitedAddressIsListed = true
 }
