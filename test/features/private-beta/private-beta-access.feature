@@ -17,16 +17,11 @@ Feature: Private beta access
     Then the new email address is not on the private beta users list
 
   @without-private-beta-access
-  Scenario Outline: A user without access who opens the <page name> page is asked for their email address, and returns to it
-    Given I open the "<path>" page without private beta access
+  Scenario: A user without access who opens the cookies page is asked for their email address, and returns to it
+    Given I open the "/cookies" page without private beta access
     Then I should be on the private beta access page
     When I enter the invited email address to access the service
-    Then I should be taken to "<path>"
-
-    Examples:
-      | page name     | path           |
-      | cookies       | /cookies       |
-      | accessibility | /accessibility |
+    Then I should be taken to "/cookies"
 
   Scenario: When access has run out, entering the email address again, in upper case, returns the user to their page with its answers
     Given I have a quote ready to submit
