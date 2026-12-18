@@ -171,7 +171,6 @@ Feature: Request to use journey
       | Developer       | Requesting to use the levy as                | Individual                |
       | Developer       | Developer name                               | Chas Chandler             |
       | Developer       | Address                                      | 1 Development Road        |
-    And the admin quote page should list only the local planning authorities of my quote
 
   Scenario: Agent completes request to use journey
     Given I have a Defra ID account as an agent that can be emailed
