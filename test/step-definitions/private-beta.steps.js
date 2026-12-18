@@ -4,15 +4,16 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import { waitForVisible } from '../support/wait-for-visible.js'
 import { clickContinue } from '../support/click-continue.js'
 import { whenAdminSignInIsOff } from '../support/when-admin-sign-in-is-off.js'
-import { openPage, waitForAccessPage } from '../support/private-beta-access.js'
+import {
+  dropPrivateBetaAccess,
+  openPage,
+  waitForAccessPage
+} from '../support/private-beta-access.js'
 
 /** @typedef {import('../support/world.js').PlaywrightWorld} PlaywrightWorld */
 
 const NO_ADDRESS_ADDED =
   'No email address was added to the private beta users earlier in this scenario'
-
-// The browser's private beta access cookie, as the service sets it
-const ACCESS_COOKIE_NAME = 'private-beta-access'
 
 /**
  * Enters an email address on the private beta access page, which must be showing.
@@ -70,9 +71,8 @@ When(
   /** @this {PlaywrightWorld} */
   async function (path) {
     // Access runs out after two hours without a request. Dropping the access
-    // cookie puts the browser in the same state at once: it holds no access,
-    // while its session and answers stay.
-    await this.context.clearCookies({ name: ACCESS_COOKIE_NAME })
+    // cookie puts the browser in the same state at once.
+    await dropPrivateBetaAccess(this)
     await openPage(this, path)
   }
 )

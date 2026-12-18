@@ -11,7 +11,8 @@ import { isAdminSignInOff } from './base-url.js'
 import {
   ADMIN_SIGN_IN_OFF_TAG,
   givePrivateBetaAccess,
-  isWithoutPrivateBetaAccess
+  isWithoutPrivateBetaAccess,
+  startWithoutPrivateBetaAccess
 } from './private-beta-access.js'
 
 // Scenarios run in parallel workers and the global hooks run once per worker
@@ -40,6 +41,7 @@ Before({ timeout: 120_000 }, async function ({ pickle }) {
     // The analytics page is behind the private beta gate too, so analytics is
     // switched off without visiting it
     await this.pageObjects.analyticsInternalPage.disableAnalyticsWithCookie()
+    await startWithoutPrivateBetaAccess(this)
     return
   }
 

@@ -268,7 +268,7 @@ Every page of the service is behind the private beta invite list. Before each sc
 
 - The address is `nrfjourneytests@gmail.com` (`test/support/invited-email.js`). It has to be on the invite list of every environment the suite runs against: add it in that environment's admin.
 - On a local stack, where the admin needs no sign-in, the hook adds the address itself when it is missing. Elsewhere, a missing address fails the scenario with a message naming it.
-- A scenario tagged `@without-private-beta-access` starts without access, to test the access page and the gate.
+- A scenario tagged `@without-private-beta-access` starts without access, to test the access page and the gate. The address it enters later still has to be on the list, so the hook makes sure of that first, once per worker, and then drops the access it gave.
 - A scenario tagged `@admin-sign-in-off` changes the invite list in the admin, so it runs only where the admin's sign-in is off: on a local stack and in `test`.
 - Access runs out after two hours without a request. No scenario waits that long: `my private beta access runs out` drops the access cookie instead, which leaves the browser in the same state. The frontend's own tests cover the two hours.
 

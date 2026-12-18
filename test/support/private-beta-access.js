@@ -6,6 +6,13 @@ import { waitForVisible } from './wait-for-visible.js'
 
 export const ACCESS_PAGE_PATH = '/private-beta-signup'
 
+// The browser's private beta access cookie, as the service sets it
+const ACCESS_COOKIE_NAME = 'private-beta-access'
+
+// Set once this worker has seen the invited address on the invite list, so
+// that the access page is asked about it, and the admin visited, only until then
+let invitedAddressIsListed = false
+
 // A scenario tagged with it starts without access, to test the access page
 export const WITHOUT_PRIVATE_BETA_ACCESS_TAG = '@without-private-beta-access'
 
@@ -56,10 +63,23 @@ async function enterInvitedEmail(world) {
  * @param {PlaywrightWorld} world
  */
 export async function givePrivateBetaAccess(world) {
-  if (!(await enterInvitedEmail(world))) {
-    return
+  if (await enterInvitedEmail(world)) {
+    await addInvitedAddressToList(world)
+    assert.ok(
+      !(await enterInvitedEmail(world)),
+      `${invitedEmail} could not be added to the private beta invite list in the admin`
+    )
   }
+  invitedAddressIsListed = true
+}
 
+/**
+ * Adds the invited address to the invite list in the admin, which only a
+ * local stack allows: elsewhere the list is the team's to manage, so a
+ * missing address fails the scenario with the address to add.
+ * @param {PlaywrightWorld} world
+ */
+async function addInvitedAddressToList(world) {
   assert.ok(
     isLocalStack,
     `${invitedEmail} is not on the private beta invite list of this environment. Add it in the admin, then run the journey tests again.`
@@ -68,10 +88,29 @@ export async function givePrivateBetaAccess(world) {
     email: invitedEmail,
     ...LIST_ENTRY
   })
-  assert.ok(
-    !(await enterInvitedEmail(world)),
-    `${invitedEmail} could not be added to the private beta invite list in the admin`
-  )
+}
+
+/**
+ * Leaves the browser without private beta access, as it is once access has
+ * run out. Its session and answers stay.
+ * @param {PlaywrightWorld} world
+ */
+export const dropPrivateBetaAccess = (world) =>
+  world.context.clearCookies({ name: ACCESS_COOKIE_NAME })
+
+/**
+ * Prepares a scenario that starts without private beta access. The address
+ * the scenario enters later has to be on the invite list already, and on a
+ * fresh local stack no earlier scenario may have added it. So the list is
+ * checked once per worker by entering the address, which adds it to a local
+ * stack's list when it is missing, and the access that gives is then dropped.
+ * @param {PlaywrightWorld} world
+ */
+export async function startWithoutPrivateBetaAccess(world) {
+  if (!invitedAddressIsListed) {
+    await givePrivateBetaAccess(world)
+  }
+  await dropPrivateBetaAccess(world)
 }
 
 /**
