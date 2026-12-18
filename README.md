@@ -278,7 +278,7 @@ Continuing from the review page checks the EDP still has capacity for the quote'
 
 - On `test`, before the first scenario, each worker raises every EDP's capacity to 1,000,000 in the admin's EDP capacity page (`test/support/edp-capacity.js`). It does this every run, in case something has changed it. The page is there in every environment but production, and the change needs admin sign-in off, so other deployed environments are left as they are.
 - A local stack keeps the real capacity, since its database belongs to the run.
-- A scenario tagged `@real-edp-capacity` needs the real capacity, so it runs only on a local stack.
+- The not enough capacity scenario sets the capacity back to 15,780 in the admin, and an `After` hook restores the previous value, so it runs locally, on PRs and on `test`. It's tagged `@changes-edp-capacity`, which makes it wait until no other scenario is running and hold the others back until it has finished: a request to use running alongside it would otherwise find no capacity. This only covers one run, so two runs against `test` mustn't overlap.
 
 ### NOTIFY_API_KEY API key
 

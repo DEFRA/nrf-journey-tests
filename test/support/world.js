@@ -111,6 +111,11 @@ export class PlaywrightWorld extends World {
   // scenario passes
   createdReferences = []
 
+  // Each EDP's capacity before the scenario changed it, by the path of its
+  // admin change page, which the After hook gives back
+  /** @type {Map<string, number> | undefined} */
+  edpCapacitiesToRestore
+
   // The scenario's latest quote. Creating another quote replaces it, so each
   // one is also kept in createdReferences.
   get nrfReference() {
