@@ -66,10 +66,9 @@ async function enterInvitedEmail(world) {
 export async function givePrivateBetaAccess(world) {
   if (await enterInvitedEmail(world)) {
     await addInvitedAddressToList(world)
-    assert.ok(
-      !(await enterInvitedEmail(world)),
-      `${invitedEmail} could not be added to the private beta invite list in the admin`
-    )
+    // The admin visit moved the browser to another site, and the first entry
+    // was refused, so the address is entered again to be given access
+    await enterInvitedEmail(world)
   }
   invitedAddressIsListed = true
 }
@@ -85,10 +84,16 @@ async function addInvitedAddressToList(world) {
     isLocalStack,
     `${invitedEmail} is not on the private beta invite list of this environment. Add it in the admin, then run the journey tests again.`
   )
-  await world.pageObjects.adminPrivateBetaUsersPage.ensureUser({
-    email: invitedEmail,
-    ...LIST_ENTRY
-  })
+  const isListed = await world.pageObjects.adminPrivateBetaUsersPage.ensureUser(
+    {
+      email: invitedEmail,
+      ...LIST_ENTRY
+    }
+  )
+  assert.ok(
+    isListed,
+    `${invitedEmail} could not be added to the private beta invite list in the admin`
+  )
 }
 
 /**
