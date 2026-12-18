@@ -272,6 +272,14 @@ Every page of the service is behind the private beta invite list. Before each sc
 - A scenario tagged `@admin-sign-in-off` changes the invite list in the admin, so it runs only where the admin's sign-in is off: on a local stack and in `test`.
 - Access runs out after three hours without a request. No scenario waits that long: `my private beta access runs out` drops the access cookie instead, which leaves the browser in the same state. The frontend's own tests cover the three hours.
 
+### EDP capacity
+
+Continuing from the review page checks the EDP still has capacity for the quote's housing units, less those held by commitment certificates. On a shared environment the certificates other runs and manual testing leave behind would in time use it all up and fail every request to use.
+
+- On `test`, before the first scenario, each worker raises every EDP's capacity to 1,000,000 in the admin's EDP capacity page (`test/support/edp-capacity.js`). It does this every run, in case something has changed it. The page is there in every environment but production, and the change needs admin sign-in off, so other deployed environments are left as they are.
+- A local stack keeps the real capacity, since its database belongs to the run.
+- A scenario tagged `@real-edp-capacity` needs the real capacity, so it runs only on a local stack.
+
 ### NOTIFY_API_KEY API key
 
 Notify has two named API keys defined inside notify settings — use the one matching the environment under test:

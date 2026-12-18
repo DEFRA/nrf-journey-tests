@@ -45,6 +45,7 @@ import { AnalyticsInternalPage } from '../page-objects/analytics-internal.page.j
 import { AdminQuotePage } from '../page-objects/admin-quote.page.js'
 import { AdminBulkDeleteQuotesPage } from '../page-objects/admin-bulk-delete-quotes.page.js'
 import { AdminPrivateBetaUsersPage } from '../page-objects/admin-private-beta-users.page.js'
+import { AdminEdpCapacityPage } from '../page-objects/admin-edp-capacity.page.js'
 import { PrivateBetaSignupPage } from '../page-objects/private-beta-signup.page.js'
 import {
   isBrowserStack,
@@ -222,7 +223,8 @@ export class PlaywrightWorld extends World {
       adminPrivateBetaUsersPage: new AdminPrivateBetaUsersPage(
         this.page,
         adminBaseUrl
-      )
+      ),
+      adminEdpCapacityPage: new AdminEdpCapacityPage(this.page, adminBaseUrl)
     }
   }
 

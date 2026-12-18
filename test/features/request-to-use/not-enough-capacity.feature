@@ -1,4 +1,4 @@
-@regression
+@regression @real-edp-capacity
 Feature: Capacity check on continuing from the review and amend quote details page
 
   # 15,780 housing units is the most a quote can have and all of the EDP's

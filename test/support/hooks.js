@@ -7,7 +7,8 @@ import {
   stopBrowserStackLocal
 } from './browserstack.js'
 import { cleanUpDefraIdUser } from './defra-id/index.js'
-import { isAdminSignInOff } from './base-url.js'
+import { isAdminSignInOff, isLocalStack } from './base-url.js'
+import { raiseEdpCapacity, REAL_CAPACITY_TAG } from './edp-capacity.js'
 import {
   ADMIN_SIGN_IN_OFF_TAG,
   givePrivateBetaAccess,
@@ -58,6 +59,13 @@ BeforeAll({ timeout: 120_000 }, async function () {
   if (isBrowserStack) await startBrowserStackLocal()
 })
 
+// A scenario tagged to need the EDP's real capacity can run only on a local stack (see edp-capacity.js)
+Before({ tags: REAL_CAPACITY_TAG }, function () {
+  if (!isLocalStack) {
+    return 'skipped'
+  }
+})
+
 // A scenario tagged to change the invite list in the admin can run only where
 // the admin's sign-in is switched off
 Before({ tags: ADMIN_SIGN_IN_OFF_TAG }, function () {
@@ -71,6 +79,7 @@ Before({ timeout: 120_000 }, async function ({ pickle }) {
   // older emails (reused NRL references across runs share the Notify account).
   this.scenarioStartedAt = new Date().toISOString()
   await this.openBrowser(pickle.name)
+  await raiseEdpCapacity(this)
 
   if (isWithoutPrivateBetaAccess(pickle)) {
     // The analytics page is behind the private beta gate too, so analytics is
