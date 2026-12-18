@@ -4,11 +4,42 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import { waitForVisible } from '../support/wait-for-visible.js'
 import { clickContinue } from '../support/click-continue.js'
 import { whenAdminSignInIsOff } from '../support/when-admin-sign-in-is-off.js'
+import { openPage, waitForAccessPage } from '../support/private-beta-access.js'
 
 /** @typedef {import('../support/world.js').PlaywrightWorld} PlaywrightWorld */
 
 const NO_ADDRESS_ADDED =
   'No email address was added to the private beta users earlier in this scenario'
+
+// The browser's private beta access cookie, as the service sets it
+const ACCESS_COOKIE_NAME = 'private-beta-access'
+
+/**
+ * Enters an email address on the private beta access page, which must be showing.
+ * @this {PlaywrightWorld}
+ * @param {string} email
+ */
+async function enterEmailAddress(email) {
+  const { privateBetaSignupPage } = this.pageObjects
+  await waitForVisible(
+    this.page,
+    privateBetaSignupPage.pageHeading,
+    'the private beta access page heading'
+  )
+  await privateBetaSignupPage.fillEmail(email)
+  await clickContinue(this.page)
+}
+
+/**
+ * Asserts that the browser is on the private beta access page.
+ * @this {PlaywrightWorld}
+ */
+async function onAccessPage() {
+  assert.ok(
+    await waitForAccessPage(this),
+    `Expected to be on the private beta access page, but was on ${this.page.url()}`
+  )
+}
 
 Given(
   'I am on the private beta access page',
@@ -18,17 +49,56 @@ Given(
   }
 )
 
+Given(
+  'I open the {string} page without private beta access',
+  /** @this {PlaywrightWorld} */
+  async function (path) {
+    await openPage(this, path)
+  }
+)
+
+When(
+  'I open the {string} page',
+  /** @this {PlaywrightWorld} */
+  async function (path) {
+    await openPage(this, path)
+  }
+)
+
+When(
+  'my private beta access runs out and I open the {string} page',
+  /** @this {PlaywrightWorld} */
+  async function (path) {
+    // Access runs out after two hours without a request. Dropping the access
+    // cookie puts the browser in the same state at once: it holds no access,
+    // while its session and answers stay.
+    await this.context.clearCookies({ name: ACCESS_COOKIE_NAME })
+    await openPage(this, path)
+  }
+)
+
 When(
   'I enter {string} as my email address to access the service',
   /** @this {PlaywrightWorld} */
   async function (email) {
-    await waitForVisible(
-      this.page,
-      this.pageObjects.privateBetaSignupPage.pageHeading,
-      'the private beta access page heading'
-    )
-    await this.pageObjects.privateBetaSignupPage.fillEmail(email)
-    await clickContinue(this.page)
+    await enterEmailAddress.call(this, email)
+  }
+)
+
+When(
+  'I enter the new email address to access the service',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(this.privateBetaUserEmail, NO_ADDRESS_ADDED)
+    await enterEmailAddress.call(this, this.privateBetaUserEmail)
+  }
+)
+
+Then(
+  'I should be on the private beta access page',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    await onAccessPage.call(this)
   }
 )
 

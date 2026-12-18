@@ -262,6 +262,16 @@ Scenarios that need a signed-in user use `test/support/defra-id/index.js`, which
 - A fixed stub address belongs to one scenario at a time. On the stub a second registration with an email removes the first, so the first scenario signs in as a different Defra ID and cannot sign in at all once the second has expired. And the second scenario to complete a request to use with an address takes the first one's user over.
 - Signing in again signs the user out of Defra ID, then returns them to a page that needs a sign-in. Scenarios run in both modes: none is stub-only.
 
+### Private beta access
+
+Every page of the service is behind the private beta invite list. Before each scenario, the `Before` hook enters an invited email address on the access page, so the scenario starts with access, as a user who has already been let in.
+
+- The address is `nrfjourneytests@gmail.com` (`test/support/invited-email.js`). It has to be on the invite list of every environment the suite runs against: add it in that environment's admin.
+- On a local stack, where the admin needs no sign-in, the hook adds the address itself when it is missing. Elsewhere, a missing address fails the scenario with a message naming it.
+- A scenario tagged `@without-private-beta-access` starts without access, to test the access page and the gate.
+- A scenario tagged `@admin-sign-in-off` changes the invite list in the admin, so it runs only where the admin's sign-in is off: on a local stack and in `test`.
+- Access runs out after two hours without a request. No scenario waits that long: `my private beta access runs out` drops the access cookie instead, which leaves the browser in the same state. The frontend's own tests cover the two hours.
+
 ### NOTIFY_API_KEY API key
 
 Notify has two named API keys defined inside notify settings — use the one matching the environment under test:

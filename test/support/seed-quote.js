@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { baseUrl } from './base-url.js'
 import { findNotifyEmail } from './find-notify-email.js'
+import { invitedEmail } from './invited-email.js'
+import { ACCESS_PAGE_PATH } from './private-beta-access.js'
 
-export const SEED_EMAIL = 'nrfjourneytests@gmail.com'
+export const SEED_EMAIL = invitedEmail
 
 // A small WGS84 (lon/lat) triangle near Aylsham, Norfolk — the area the draw
 // journeys search for — that intersects a locally seeded EDP, so the boundary
@@ -76,12 +78,14 @@ async function driveQuoteToCheckYourAnswers({
 
   // @hapi/crumb mints the CSRF token into a cookie and the hidden form field
   // on the first GET; both must be replayed on every subsequent POST.
-  const page = await request('/manage/what-would-you-like-to-do')
-  assert.equal(page.status, 200, 'Expected the start of the quote journey')
-  const csrfToken = (await page.text()).match(
+  // The private beta gate comes before every page, so the first GET is the
+  // access page, where an invited email address is entered for this session.
+  const accessPage = await request(ACCESS_PAGE_PATH)
+  assert.equal(accessPage.status, 200, 'Expected the private beta access page')
+  const csrfToken = (await accessPage.text()).match(
     /name="csrfToken" value="([^"]+)"/
   )?.[1]
-  assert.ok(csrfToken, 'No csrfToken found on the quote journey start page')
+  assert.ok(csrfToken, 'No csrfToken found on the private beta access page')
 
   const postForm = async (path, fields, description) => {
     const body = new URLSearchParams({ csrfToken, ...fields })
@@ -114,6 +118,24 @@ async function driveQuoteToCheckYourAnswers({
     )
     return response
   }
+
+  const access = await postForm(
+    ACCESS_PAGE_PATH,
+    { email: invitedEmail },
+    'the private beta access page'
+  )
+  assert.equal(
+    access.headers.get('location'),
+    '/manage/start-page',
+    `Expected ${invitedEmail} to be invited to the private beta. Add it to the invite list before seeding a quote.`
+  )
+
+  const journeyStart = await request('/manage/what-would-you-like-to-do')
+  assert.equal(
+    journeyStart.status,
+    200,
+    'Expected the start of the quote journey'
+  )
 
   await postForm(
     '/manage/what-would-you-like-to-do',
