@@ -193,6 +193,12 @@ services:
   ################################################################################
   nrf-admin-frontend:
     image: defradigital/nrf-admin-frontend:${NRF_ADMIN_FRONTEND:-latest}
+    # Has a build section so CI's `pull --ignore-buildable` skips it: CI builds a
+    # depends-on PR's image itself and pulls the published image only when there
+    # is none.
+    build:
+      context: ../nrf-admin-frontend
+      target: production
     ports:
       - '3002:3000'
     environment:

@@ -148,7 +148,7 @@ runs:
         stash="$RUNNER_TEMP/workspace-checkouts"
         rm -rf "$stash"
         mkdir -p "$stash"
-        for repo in nrf-frontend nrf-backend nrf-impact-assessor; do
+        for repo in nrf-frontend nrf-admin-frontend nrf-backend nrf-impact-assessor; do
           if [ -d "./$repo" ]; then
             mv "./$repo" "$stash/$repo"
           fi
@@ -167,7 +167,7 @@ runs:
       shell: bash
       run: |
         stash="$RUNNER_TEMP/workspace-checkouts"
-        for repo in nrf-frontend nrf-backend nrf-impact-assessor; do
+        for repo in nrf-frontend nrf-admin-frontend nrf-backend nrf-impact-assessor; do
           if [ -d "$stash/$repo" ]; then
             mv "$stash/$repo" "./$repo"
           fi
@@ -209,6 +209,16 @@ runs:
           if [ -d "$real" ] && [ "$real" != "$ws" ]; then
             echo "  -> Using as nrf-frontend depends-on checkout"
             echo "nrf_frontend_path=$dir" >> $GITHUB_OUTPUT; break
+          else
+            echo "  -> Skipping (same as workspace directory)"
+          fi
+        done
+        for dir in "./nrf-admin-frontend" "../nrf-admin-frontend"; do
+          real=$(realpath "$dir" 2>/dev/null) || continue
+          echo "Found $dir (resolves to $real)"
+          if [ -d "$real" ] && [ "$real" != "$ws" ]; then
+            echo "  -> Using as nrf-admin-frontend depends-on checkout"
+            echo "nrf_admin_frontend_path=$dir" >> $GITHUB_OUTPUT; break
           else
             echo "  -> Skipping (same as workspace directory)"
           fi
@@ -277,6 +287,7 @@ runs:
         BUILDX_BUILDER: ${{ steps.buildx.outputs.name }}
         NRF_FRONTEND_PATH: ${{ steps.detect.outputs.nrf_frontend_path }}
         NRF_FRONTEND: ${{ steps.detect.outputs.nrf_frontend_path != '' && 'pr-build' || inputs.nrf-frontend }}
+        NRF_ADMIN_FRONTEND_PATH: ${{ steps.detect.outputs.nrf_admin_frontend_path }}
         NRF_BACKEND: pr-build
         NRF_BACKEND_PATH: ${{ steps.detect.outputs.nrf_backend_path || './nrf-backend' }}
         NRF_IMPACT_ASSESSOR_PATH: ${{ steps.detect.outputs.nrf_impact_assessor_path || './nrf-impact-assessor' }}
@@ -340,6 +351,7 @@ runs:
           printf 'NOTIFY_API_KEY=%s\n' "$NOTIFY_API_KEY" >> .env.local
         fi
         NRF_FRONTEND=${{ steps.detect.outputs.nrf_frontend_path != '' && 'pr-build' || inputs.nrf-frontend }} \
+        NRF_ADMIN_FRONTEND=${{ steps.detect.outputs.nrf_admin_frontend_path != '' && 'pr-build' || 'latest' }} \
         NRF_BACKEND=pr-build \
         NRF_BACKEND_PATH=${{ steps.detect.outputs.nrf_backend_path || './nrf-backend' }} \
         NRF_IMPACT_ASSESSOR_PATH=${{ steps.detect.outputs.nrf_impact_assessor_path || './nrf-impact-assessor' }} \
