@@ -44,6 +44,23 @@ class AdminPrivateBetaUsersPage extends Page {
   }
 
   /**
+   * Adds a user unless they are already on the list. Runs that add the same
+   * user at once all end with the user listed: a run told the address is
+   * already on the list is sent back to the list too.
+   *
+   * @param {PrivateBetaRequest & { email: string }} user
+   * @returns {Promise<boolean>} Whether the user is on the list afterwards
+   */
+  async ensureUser(user) {
+    await this.openAndWait()
+    if (await this.hasUser(user.email)) {
+      return true
+    }
+    await this.addUser(user)
+    return this.hasUser(user.email)
+  }
+
+  /**
    * Removes a user and waits for the list they then disappear from.
    *
    * @param {PrivateBetaRequest & { email: string }} user
