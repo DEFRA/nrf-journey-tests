@@ -634,6 +634,33 @@ Then(
   }
 )
 
+Then(
+  'the admin quote page should list only the local planning authorities of my quote',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(
+      this.quoteLpaNames,
+      'No quote was seeded earlier in this scenario, so its LPAs are not known'
+    )
+    await whenAdminSignInIsOff({
+      world: this,
+      run: async () => {
+        const { adminQuotePage } = this.pageObjects
+        await adminQuotePage.openAndWait(this.nrfReference)
+        await adminQuotePage.tab('Details & dates').click()
+        const lpas = adminQuotePage
+          .summaryRowValue('Local planning authorities')
+          .getByRole('listitem')
+        await waitForVisible(this.page, lpas.first(), 'the LPAs of the quote')
+        assert.deepEqual(
+          (await lpas.allTextContents()).map((name) => name.trim()),
+          this.quoteLpaNames
+        )
+      }
+    })
+  }
+)
+
 When(
   'I request to use the levy for {string}',
   /** @this {PlaywrightWorld} */
@@ -807,7 +834,8 @@ Then(
     )
     for (const expected of [
       `Developer email address: ${this.defraIdUser.email}`,
-      `Local planning authorities: ${this.quoteLpaNames.join(', ')}`,
+      // The whole line, so an extra LPA would fail the check
+      `\nLocal planning authorities: ${this.quoteLpaNames.join(', ')}\n`,
       `/request-to-use/commitment-certificate/${this.nrfReference}`
     ]) {
       assert.ok(
