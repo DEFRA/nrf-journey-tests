@@ -28,17 +28,11 @@ Feature: Private beta access
       | cookies       | /cookies       |
       | accessibility | /accessibility |
 
-  @without-private-beta-access
-  Scenario: An email address typed in upper case gives access
-    Given I am on the private beta access page
-    When I enter the invited email address in upper case to access the service
-    Then I should be on the start page
-
-  Scenario: When access has run out, entering the email address again returns the user to their page with its answers
+  Scenario: When access has run out, entering the email address again, in upper case, returns the user to their page with its answers
     Given I have a quote ready to submit
     When my private beta access runs out and I open the "/quote/check-your-answers" page
     Then I should be on the private beta access page
-    When I enter the invited email address to access the service
+    When I enter the invited email address in upper case to access the service
     Then I should be taken to "/quote/check-your-answers"
     And I should see my responses on the Check Your Answers page
 
