@@ -1,6 +1,6 @@
 import { Page } from './page.js'
 
-const ACCESS_PAGE_PATH = '/private-beta-signup'
+export const ACCESS_PAGE_PATH = '/private-beta-signup'
 
 class PrivateBetaSignupPage extends Page {
   get path() {

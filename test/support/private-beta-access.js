@@ -4,8 +4,6 @@ import { clickContinue } from './click-continue.js'
 import { invitedEmail } from './invited-email.js'
 import { waitForVisible } from './wait-for-visible.js'
 
-export const ACCESS_PAGE_PATH = '/private-beta-signup'
-
 // The browser's private beta access cookie, as the service sets it
 const ACCESS_COOKIE_NAME = 'private-beta-access'
 
@@ -26,18 +24,17 @@ const LIST_ENTRY = { requestor: 'Journey tests', jiraTicket: 'NRF2-1537' }
 /** @typedef {import('./world.js').PlaywrightWorld} PlaywrightWorld */
 
 /**
- * @param {import('@cucumber/cucumber').Pickle} pickle
- * @param {string} tag
- * @returns {boolean}
+ * @param {{ pickle: import('@cucumber/cucumber').Pickle, tag: string }} params
+ * @returns {boolean} whether the scenario carries the tag
  */
-const hasTag = (pickle, tag) => pickle.tags.some(({ name }) => name === tag)
+const hasTag = ({ pickle, tag }) => pickle.tags.some(({ name }) => name === tag)
 
 /**
  * @param {import('@cucumber/cucumber').Pickle} pickle
  * @returns {boolean} whether the scenario starts without private beta access
  */
 export const isWithoutPrivateBetaAccess = (pickle) =>
-  hasTag(pickle, WITHOUT_PRIVATE_BETA_ACCESS_TAG)
+  hasTag({ pickle, tag: WITHOUT_PRIVATE_BETA_ACCESS_TAG })
 
 /**
  * Enters the invited email address on the access page.
@@ -49,7 +46,11 @@ async function enterInvitedEmail(world) {
   await privateBetaSignupPage.open()
   await privateBetaSignupPage.fillEmail(invitedEmail)
   await clickContinue(world.page)
-  await homePage.pageHeading.or(privateBetaSignupPage.refusal).first().waitFor()
+  // Only the start page has the Start now button, so this settles when either page is showing
+  await homePage.startNowButton
+    .or(privateBetaSignupPage.refusal)
+    .first()
+    .waitFor()
   return privateBetaSignupPage.refusal.isVisible()
 }
 
@@ -128,7 +129,7 @@ export async function waitForAccessPage(world) {
 }
 
 /**
- * @param {PlaywrightWorld} world
- * @param {string} path
+ * @param {{ world: PlaywrightWorld, path: string }} params
  */
-export const openPage = (world, path) => world.page.goto(`${baseUrl}${path}`)
+export const openPage = ({ world, path }) =>
+  world.page.goto(`${baseUrl}${path}`)

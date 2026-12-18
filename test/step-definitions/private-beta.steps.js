@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { Given, Then, When } from '@cucumber/cucumber'
-import { waitForVisible } from '../support/wait-for-visible.js'
 import { clickContinue } from '../support/click-continue.js'
+import { invitedEmail } from '../support/invited-email.js'
 import { whenAdminSignInIsOff } from '../support/when-admin-sign-in-is-off.js'
 import {
   dropPrivateBetaAccess,
@@ -16,22 +16,6 @@ const NO_ADDRESS_ADDED =
   'No email address was added to the private beta users earlier in this scenario'
 
 /**
- * Enters an email address on the private beta access page, which must be showing.
- * @this {PlaywrightWorld}
- * @param {string} email
- */
-async function enterEmailAddress(email) {
-  const { privateBetaSignupPage } = this.pageObjects
-  await waitForVisible(
-    this.page,
-    privateBetaSignupPage.pageHeading,
-    'the private beta access page heading'
-  )
-  await privateBetaSignupPage.fillEmail(email)
-  await clickContinue(this.page)
-}
-
-/**
  * Asserts that the browser is on the private beta access page.
  * @this {PlaywrightWorld}
  */
@@ -40,6 +24,17 @@ async function onAccessPage() {
     await waitForAccessPage(this),
     `Expected to be on the private beta access page, but was on ${this.page.url()}`
   )
+}
+
+/**
+ * Enters an email address on the private beta access page, which must be showing.
+ * @this {PlaywrightWorld}
+ * @param {string} email
+ */
+async function enterEmailAddress(email) {
+  await onAccessPage.call(this)
+  await this.pageObjects.privateBetaSignupPage.fillEmail(email)
+  await clickContinue(this.page)
 }
 
 Given(
@@ -54,7 +49,7 @@ Given(
   'I open the {string} page without private beta access',
   /** @this {PlaywrightWorld} */
   async function (path) {
-    await openPage(this, path)
+    await openPage({ world: this, path })
   }
 )
 
@@ -62,7 +57,7 @@ When(
   'I open the {string} page',
   /** @this {PlaywrightWorld} */
   async function (path) {
-    await openPage(this, path)
+    await openPage({ world: this, path })
   }
 )
 
@@ -73,15 +68,23 @@ When(
     // Access runs out after two hours without a request. Dropping the access
     // cookie puts the browser in the same state at once.
     await dropPrivateBetaAccess(this)
-    await openPage(this, path)
+    await openPage({ world: this, path })
   }
 )
 
 When(
-  'I enter {string} as my email address to access the service',
+  'I enter the invited email address to access the service',
   /** @this {PlaywrightWorld} */
-  async function (email) {
-    await enterEmailAddress.call(this, email)
+  async function () {
+    await enterEmailAddress.call(this, invitedEmail)
+  }
+)
+
+When(
+  'I enter the invited email address in upper case to access the service',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    await enterEmailAddress.call(this, invitedEmail.toUpperCase())
   }
 )
 

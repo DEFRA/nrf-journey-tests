@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { baseUrl } from './base-url.js'
 import { findNotifyEmail } from './find-notify-email.js'
 import { invitedEmail } from './invited-email.js'
-import { ACCESS_PAGE_PATH } from './private-beta-access.js'
+import { ACCESS_PAGE_PATH } from '../page-objects/private-beta-signup.page.js'
 
 export const SEED_EMAIL = invitedEmail
 
