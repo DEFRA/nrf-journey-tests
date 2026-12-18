@@ -65,7 +65,7 @@ When(
   'my private beta access runs out and I open the {string} page',
   /** @this {PlaywrightWorld} */
   async function (path) {
-    // Access runs out after two hours without a request. Dropping the access
+    // Access runs out after three hours without a request. Dropping the access
     // cookie puts the browser in the same state at once.
     await dropPrivateBetaAccess(this)
     await openPage({ world: this, path })
