@@ -141,8 +141,8 @@ async function driveQuoteToCheckYourAnswers({
     'boundary type'
   )
 
-  // The map's check API returns the boundary blob the save API expects
-  // verbatim — the same hand-off the draw map performs in the browser.
+  // The map's check API keeps its result in session; the save API then saves
+  // that result, the same hand-off the draw map performs in the browser.
   const check = await postJson(
     '/quote/draw-boundary/check',
     { geometry: polygon },
@@ -162,7 +162,7 @@ async function driveQuoteToCheckYourAnswers({
       'content-type': 'application/json',
       'x-csrf-token': csrfToken
     },
-    body: JSON.stringify({ boundaryGeojson })
+    body: JSON.stringify({})
   })
   assert.equal(
     save.status,
