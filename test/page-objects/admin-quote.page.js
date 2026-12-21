@@ -18,6 +18,13 @@ class AdminQuotePage extends Page {
   tab(name) {
     return this.page.getByRole('tab', { name })
   }
+
+  // The body rows of the levy calculation history table, newest first
+  get levyHistoryRows() {
+    return this.page
+      .getByRole('table', { name: 'Levy calculation history' })
+      .locator('tbody tr')
+  }
 }
 
 export { AdminQuotePage }
