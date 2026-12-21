@@ -205,7 +205,7 @@ services:
       - PORT=3000
       # The published image has no dev dependencies (vite), so it must run as
       # production. Production fails closed on unset secrets, hence the dummy
-      # values for the APIs the quote page doesn't call.
+      # values for the APIs the journey tests don't call.
       - NODE_ENV=production
       - DISABLE_AUTH=true
       - SESSION_COOKIE_PASSWORD=nrf-admin-frontend-secure-cookie-password-must-be-32-chars-minimum-abc123
@@ -219,7 +219,9 @@ services:
       # Service-to-service API key (test only; real value comes from CDP secrets)
       - BACKEND_API_KEY=local-dev-backend-key
       - FRONTEND_API_KEY=unused
-      - IMPACT_ASSESSOR_API_KEY=unused
+      # The EDP capacity pages call the impact assessor (defaults to localhost)
+      - NRF_IMPACT_ASSESSOR_API_URL=http://nrf-impact-assessor:8085
+      - IMPACT_ASSESSOR_API_KEY=local-dev-impact-assessor-key
       - DATA_SYNC_TOKEN=unused
       - UPLOAD_API_BEARER_TOKEN=unused
       - AZURE_IDENTITY_POOL_ID=unused
@@ -414,6 +416,8 @@ services:
       # Service-to-service API keys (test only; real values come from CDP secrets)
       - IMPACT_ASSESSOR_API_KEY=local-dev-impact-assessor-key
       - BACKEND_API_KEY=local-dev-backend-key
+      # Lets the admin frontend change an EDP's capacity in the journey tests
+      - API_TESTING_ENABLED=true
     depends_on:
       localstack:
         condition: service_healthy

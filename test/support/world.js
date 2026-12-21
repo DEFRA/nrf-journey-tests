@@ -45,6 +45,7 @@ import { AnalyticsInternalPage } from '../page-objects/analytics-internal.page.j
 import { AdminQuotePage } from '../page-objects/admin-quote.page.js'
 import { AdminBulkDeleteQuotesPage } from '../page-objects/admin-bulk-delete-quotes.page.js'
 import { AdminPrivateBetaUsersPage } from '../page-objects/admin-private-beta-users.page.js'
+import { AdminEdpCapacityPage } from '../page-objects/admin-edp-capacity.page.js'
 import { PrivateBetaSignupPage } from '../page-objects/private-beta-signup.page.js'
 import {
   isBrowserStack,
@@ -109,6 +110,11 @@ export class PlaywrightWorld extends World {
   // Every quote the scenario creates, which the After hook deletes if the
   // scenario passes
   createdReferences = []
+
+  // Each EDP's capacity before the scenario changed it, by the path of its
+  // admin change page, which the After hook gives back
+  /** @type {Map<string, number> | undefined} */
+  edpCapacitiesToRestore
 
   // The scenario's latest quote. Creating another quote replaces it, so each
   // one is also kept in createdReferences.
@@ -222,7 +228,8 @@ export class PlaywrightWorld extends World {
       adminPrivateBetaUsersPage: new AdminPrivateBetaUsersPage(
         this.page,
         adminBaseUrl
-      )
+      ),
+      adminEdpCapacityPage: new AdminEdpCapacityPage(this.page, adminBaseUrl)
     }
   }
 

@@ -57,6 +57,27 @@ Given(
   }
 )
 
+// On test every run raises the EDP capacity far above what a quote can have,
+// so this sets it back to the real capacity, and the After hook gives back
+// what it was. Where the admin's sign-in is on, the capacity was never raised.
+Given(
+  'the EDP can commit to {int} housing units',
+  { timeout: 60_000 },
+  /** @this {PlaywrightWorld} */
+  async function (capacity) {
+    await whenAdminSignInIsOff({
+      world: this,
+      run: async () => {
+        this.edpCapacitiesToRestore = new Map()
+        await this.pageObjects.adminEdpCapacityPage.setEveryEdpCapacity({
+          capacity,
+          previousCapacities: this.edpCapacitiesToRestore
+        })
+      }
+    })
+  }
+)
+
 // Submitting from Check your answers is what gives the quote its commitment
 // certificate, which the original NRL reference lookup requires. Signing out
 // afterwards clears every journey's answers, so a scenario that goes on to
