@@ -33,9 +33,9 @@
     "allure-commandline": "2.46.2",
     "allure-cucumberjs": "3.16.0",
     "browserstack-local": "1.5.17",
-    "global-agent": "4.1.10",
+    "global-agent": "4.1.11",
     "notifications-node-client": "8.5.0",
-    "playwright": "1.66.0",
+    "playwright": "1.66.1",
     "undici": "8.14.1"
   },
   "devDependencies": {
