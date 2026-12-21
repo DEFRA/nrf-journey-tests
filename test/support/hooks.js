@@ -32,30 +32,27 @@ import {
 let failedCount = 0
 
 /**
- * Deletes the quotes a passing scenario created, in one batch in the admin
- * frontend, so they don't build up. Quotes given a commitment certificate
- * also hold EDP capacity, which left behind would in time fail the capacity
- * check on continuing from the review page. A scenario that didn't pass
- * keeps its quotes, to look into why.
- * @param {object} params
- * @param {import('./world.js').PlaywrightWorld} params.world
- * @param {boolean} params.passed - whether the scenario passed
+ * Deletes the quotes a scenario created, whether or not it passed, in one
+ * batch in the admin frontend, so they don't build up. Quotes given a
+ * commitment certificate also hold EDP capacity, which left behind would in
+ * time fail the capacity check on continuing from the review page. The
+ * references go in the report, to find a failed scenario's quotes in the
+ * logs.
+ * @param {import('./world.js').PlaywrightWorld} world
  */
-async function deleteCreatedQuotes({ world, passed }) {
+async function deleteCreatedQuotes(world) {
   const references = world.createdReferences
   if (references.length === 0) return
-  if (!passed || !isAdminSignInOff) {
-    const reason = !passed
-      ? 'the scenario did not pass'
-      : `admin sign-in is on in ${process.env.ENVIRONMENT}`
+  if (!isAdminSignInOff) {
     world.attach(
-      `Quotes kept, as ${reason}: ${references.join(', ')}`,
+      `Quotes kept, as admin sign-in is on in ${process.env.ENVIRONMENT}: ${references.join(', ')}`,
       'text/plain'
     )
     return
   }
   try {
     await world.pageObjects.adminBulkDeleteQuotesPage.deleteQuotes(references)
+    world.attach(`Quotes deleted: ${references.join(', ')}`, 'text/plain')
   } catch (error) {
     // Quotes left behind cost little, so a failed delete doesn't fail the
     // scenario
@@ -127,10 +124,7 @@ After({ timeout: 150_000 }, async function (scenario) {
   }
   // After the screenshot, which must show the page the scenario failed on
   await restoreEdpCapacity(this)
-  await deleteCreatedQuotes({
-    world: this,
-    passed: scenario.result?.status === Status.PASSED
-  })
+  await deleteCreatedQuotes(this)
   await cleanUpDefraIdUser(this)
   await this.closeBrowser()
 })
