@@ -691,6 +691,27 @@ Then(
   }
 )
 
+// Only for a scenario tagged @admin-sign-in-off, which runs only where the
+// admin can be reached
+Then(
+  'the admin quote page should show the levy history',
+  /** @this {PlaywrightWorld} */
+  async function (expectedRows) {
+    const { adminQuotePage } = this.pageObjects
+    await adminQuotePage.openAndWait(this.nrfReference)
+    await adminQuotePage.tab('Levy').click()
+
+    const levyHistory = await adminQuotePage.levyHistory()
+    assert.deepEqual(
+      levyHistory.map(({ Journey, Units }) => ({
+        journey: Journey,
+        units: Units
+      })),
+      expectedRows.hashes()
+    )
+  }
+)
+
 When(
   'I request to use the levy for {string}',
   /** @this {PlaywrightWorld} */

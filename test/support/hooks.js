@@ -69,8 +69,8 @@ BeforeAll({ timeout: 120_000 }, async function () {
   if (isBrowserStack) await startBrowserStackLocal()
 })
 
-// A scenario tagged to change the invite list in the admin can run only where
-// the admin's sign-in is switched off
+// A scenario tagged to use the admin can run only where the admin's sign-in is
+// switched off
 Before({ tags: ADMIN_SIGN_IN_OFF_TAG }, function () {
   if (!isAdminSignInOff) {
     return 'skipped'

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { Given, Then } from '@cucumber/cucumber'
-import { whenAdminSignInIsOff } from '../support/when-admin-sign-in-is-off.js'
 
 /** @typedef {import('../support/world.js').PlaywrightWorld} PlaywrightWorld */
 /** @typedef {import('../page-objects/admin-quote.page.js').AdminQuotePage} AdminQuotePage */
@@ -18,7 +17,8 @@ const IMPACT_TOTAL_KEYS = [
 
 /**
  * The EDP's impact totals as the admin EDPs tab shows them, or null before
- * the impact assessment has been received.
+ * the impact assessment has been received. Reads one EDP only: with several,
+ * each key matches a row per EDP.
  * @param {AdminQuotePage} adminQuotePage
  * @returns {Promise<string | null>}
  */
@@ -59,20 +59,19 @@ async function waitForImpactTotals({ world, isWanted, description }) {
   )
 }
 
+// The admin quote page is the only place the impact shows, so these steps are
+// only for a scenario tagged @admin-sign-in-off, which runs only where the
+// admin can be reached
+
 Given(
   'the impact assessment of my quote has been received',
   { timeout: IMPACT_STEP_TIMEOUT_MS },
   /** @this {PlaywrightWorld} */
   async function () {
-    await whenAdminSignInIsOff({
+    this.impactTotals = await waitForImpactTotals({
       world: this,
-      run: async () => {
-        this.impactTotals = await waitForImpactTotals({
-          world: this,
-          isWanted: () => true,
-          description: 'the impact assessment of the quote'
-        })
-      }
+      isWanted: () => true,
+      description: 'the impact assessment of the quote'
     })
   }
 )
@@ -82,47 +81,14 @@ Then(
   { timeout: IMPACT_STEP_TIMEOUT_MS },
   /** @this {PlaywrightWorld} */
   async function () {
-    await whenAdminSignInIsOff({
+    assert.ok(
+      this.impactTotals,
+      'No impact assessment was noted earlier in this scenario'
+    )
+    await waitForImpactTotals({
       world: this,
-      run: async () => {
-        assert.ok(
-          this.impactTotals,
-          'No impact assessment was noted earlier in this scenario'
-        )
-        await waitForImpactTotals({
-          world: this,
-          isWanted: (totals) => totals !== this.impactTotals,
-          description: `impact totals other than "${this.impactTotals}"`
-        })
-      }
-    })
-  }
-)
-
-Then(
-  'the admin quote page should show the levy history',
-  /** @this {PlaywrightWorld} */
-  async function (expectedRows) {
-    await whenAdminSignInIsOff({
-      world: this,
-      run: async () => {
-        const { adminQuotePage } = this.pageObjects
-        await adminQuotePage.openAndWait(this.nrfReference)
-        await adminQuotePage.tab('Levy').click()
-
-        const expected = expectedRows.hashes()
-        const rows = adminQuotePage.levyHistoryRows
-        assert.equal(
-          await rows.count(),
-          expected.length,
-          `Expected ${expected.length} levy history rows`
-        )
-        for (const [index, { journey, units }] of expected.entries()) {
-          const cells = rows.nth(index).locator('td, th')
-          assert.equal((await cells.nth(1).textContent()).trim(), journey)
-          assert.equal((await cells.nth(2).textContent()).trim(), units)
-        }
-      }
+      isWanted: (totals) => totals !== this.impactTotals,
+      description: `impact totals other than "${this.impactTotals}"`
     })
   }
 )
