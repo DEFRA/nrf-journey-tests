@@ -3,7 +3,7 @@ Feature: Request to use journey
 
   Scenario: Housing developer completes request to use journey
     Given I have a Defra ID account as an employee
-    And I have created a quote for Nature Restoration Levy
+    And I have created a quote for Nature Restoration Levy with a boundary crossing two local planning authorities
 
     And I am on the review and amend quote details page for my quote
     And I note the number of housing units
@@ -119,6 +119,7 @@ Feature: Request to use journey
       | Developer       | Organisation                                 | Hamblin Housebuilders     |
       | Developer       | Developer name                               | Helen Hanks               |
       | Developer       | Address                                      | 1 Development Road        |
+    And the admin quote page should list only the local planning authorities of my quote
 
   Scenario: Individual completes request to use journey
     Given I have a Defra ID account as an individual

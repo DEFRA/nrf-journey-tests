@@ -8,7 +8,8 @@ import { whenAdminSignInIsOff } from '../support/when-admin-sign-in-is-off.js'
 import {
   seedQuoteViaFrontend,
   SEED_EMAIL,
-  LARGER_POLYGON
+  LARGER_BOUNDARY,
+  TWO_LPAS_BOUNDARY
 } from '../support/seed-quote.js'
 import {
   prepareDefraIdUser,
@@ -40,6 +41,15 @@ Given(
 )
 
 Given(
+  'I have created a quote for Nature Restoration Levy with a boundary crossing two local planning authorities',
+  { timeout: 120_000 },
+  /** @this {PlaywrightWorld} */
+  async function () {
+    await seedQuoteViaFrontend(this, { boundary: TWO_LPAS_BOUNDARY })
+  }
+)
+
+Given(
   'I have created another quote for Nature Restoration Levy with {int} housing units',
   { timeout: 120_000 },
   /** @this {PlaywrightWorld} */
@@ -53,7 +63,7 @@ Given(
   { timeout: 120_000 },
   /** @this {PlaywrightWorld} */
   async function () {
-    await seedQuoteViaFrontend(this, { polygon: LARGER_POLYGON })
+    await seedQuoteViaFrontend(this, { boundary: LARGER_BOUNDARY })
   }
 )
 
@@ -654,6 +664,33 @@ Then(
   }
 )
 
+Then(
+  'the admin quote page should list only the local planning authorities of my quote',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(
+      this.quoteLpaNames,
+      'No quote was seeded earlier in this scenario, so its LPAs are not known'
+    )
+    await whenAdminSignInIsOff({
+      world: this,
+      run: async () => {
+        const { adminQuotePage } = this.pageObjects
+        await adminQuotePage.openAndWait(this.nrfReference)
+        await adminQuotePage.tab('Details & dates').click()
+        const lpas = adminQuotePage
+          .summaryRowValue('Local planning authorities')
+          .getByRole('listitem')
+        await waitForVisible(this.page, lpas.first(), 'the LPAs of the quote')
+        assert.deepEqual(
+          (await lpas.allTextContents()).map((name) => name.trim()),
+          this.quoteLpaNames
+        )
+      }
+    })
+  }
+)
+
 When(
   'I request to use the levy for {string}',
   /** @this {PlaywrightWorld} */
@@ -805,6 +842,10 @@ Then(
       this.defraIdUser,
       'No Defra ID user signed in earlier in this scenario'
     )
+    assert.ok(
+      this.quoteLpaNames,
+      'No quote was seeded earlier in this scenario, so its LPAs are not known'
+    )
     // The address is shared by every run, so the reference line identifies
     // this scenario's email. The developer's quote and certificate emails
     // to the same address also carry that line, so match the line after it,
@@ -823,7 +864,8 @@ Then(
     )
     for (const expected of [
       `Developer email address: ${this.defraIdUser.email}`,
-      'Local planning authorities: ',
+      // The whole line, so an extra LPA would fail the check
+      `\nLocal planning authorities: ${this.quoteLpaNames.join(', ')}\n`,
       `/request-to-use/commitment-certificate/${this.nrfReference}`
     ]) {
       assert.ok(

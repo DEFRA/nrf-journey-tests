@@ -6,12 +6,25 @@ import { ACCESS_PAGE_PATH } from '../page-objects/private-beta-signup.page.js'
 
 export const SEED_EMAIL = invitedEmail
 
+const LPA_BROADLAND = 'Broadland District'
+const LPA_NORTH_NORFOLK = 'North Norfolk District'
+
+/**
+ * A boundary to seed a quote with, and the local planning authorities (LPAs)
+ * it overlaps, distinct and sorted, as the impact assessor's /boundary-lpas
+ * finds them against its lpa_boundaries fixture, which holds the real
+ * boundaries.
+ * @typedef {object} SeedBoundary
+ * @property {object} polygon - WGS84 GeoJSON polygon for the drawn boundary
+ * @property {string[]} lpaNames
+ */
+
 // A small WGS84 (lon/lat) triangle near Aylsham, Norfolk — the area the draw
 // journeys search for — that intersects a locally seeded EDP, so the boundary
 // check passes and the seeded quote looks like any EDP-intersecting one. The
 // check API rejects projected coordinates with coordinates_out_of_range, so
 // this must stay in WGS84 (verified against backend/src/routes/boundary.test.js).
-const POLYGON = {
+const SEED_POLYGON = {
   type: 'Polygon',
   coordinates: [
     [
@@ -23,19 +36,45 @@ const POLYGON = {
   ]
 }
 
-// A larger WGS84 triangle around the same area that fully contains POLYGON, so
+/** @type {SeedBoundary} */
+const SEED_BOUNDARY = { polygon: SEED_POLYGON, lpaNames: [LPA_BROADLAND] }
+
+// A WGS84 triangle about 2 km north of SEED_POLYGON that crosses the border of
+// Broadland and North Norfolk, inside the same EDP and clear of its excluded
+// areas, so its quote overlaps two LPAs.
+/** @type {SeedBoundary} */
+export const TWO_LPAS_BOUNDARY = {
+  lpaNames: [LPA_BROADLAND, LPA_NORTH_NORFOLK],
+  polygon: {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [1.254, 52.809],
+        [1.266, 52.809],
+        [1.26, 52.816],
+        [1.254, 52.809]
+      ]
+    ]
+  }
+}
+
+// A larger WGS84 triangle around the same area that fully contains SEED_POLYGON, so
 // it still intersects the seeded EDP but is not substantially the same land.
 // Used to seed a second quote whose boundary does not match the first.
-export const LARGER_POLYGON = {
-  type: 'Polygon',
-  coordinates: [
-    [
-      [1.24, 52.788],
-      [1.262, 52.788],
-      [1.251, 52.808],
-      [1.24, 52.788]
+/** @type {SeedBoundary} */
+export const LARGER_BOUNDARY = {
+  lpaNames: [LPA_BROADLAND],
+  polygon: {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [1.24, 52.788],
+        [1.262, 52.788],
+        [1.251, 52.808],
+        [1.24, 52.788]
+      ]
     ]
-  ]
+  }
 }
 
 // Drives the frontend's own routes over HTTP as far as /quote/check-your-answers
@@ -45,7 +84,7 @@ export const LARGER_POLYGON = {
 // the helpers needed to keep posting.
 /**
  * @typedef {object} QuoteOptions
- * @property {object} [polygon] - WGS84 GeoJSON polygon for the drawn boundary
+ * @property {SeedBoundary} [boundary] - the drawn boundary, if not the default
  * @property {string} [email] - the email address the quote is created with
  * @property {number} [housingUnits] - the number of housing units, 10 when not given
  */
@@ -54,7 +93,7 @@ export const LARGER_POLYGON = {
  * @param {QuoteOptions} [options]
  */
 async function driveQuoteToCheckYourAnswers({
-  polygon = POLYGON,
+  boundary = SEED_BOUNDARY,
   email = SEED_EMAIL,
   housingUnits = 10
 } = {}) {
@@ -167,7 +206,7 @@ async function driveQuoteToCheckYourAnswers({
   // that result, the same hand-off the draw map performs in the browser.
   const check = await postJson(
     '/quote/draw-boundary/check',
-    { geometry: polygon },
+    { geometry: boundary.polygon },
     'the boundary check'
   )
   const boundaryGeojson = await check.json()
@@ -213,11 +252,12 @@ async function driveQuoteToCheckYourAnswers({
 // driveQuoteToCheckYourAnswers. The frontend adds the backend credentials
 // server-side, and the resulting quote is indistinguishable from a UI-created
 // one at the request-to-use stage. Leaves the world state the request-to-use
-// steps expect: submittedEmail, nrfReference, quoteSubmittedAt and
-// confirmationEmailBody (fetched from Notify, so NOTIFY_API_KEY is required).
-// Pass a polygon to give the quote a boundary other than the default, an
-// email address to create it with one other than the default, or a number of
-// housing units.
+// steps expect: submittedEmail, nrfReference, quoteSubmittedAt,
+// confirmationEmailBody (fetched from Notify, so NOTIFY_API_KEY is required)
+// and quoteLpaNames, the LPAs the boundary overlaps.
+// Pass a boundary to give the quote one other than the default, an email
+// address to create it with one other than the default, or a number of housing
+// units.
 /**
  * @param {import('./world.js').PlaywrightWorld} world
  * @param {QuoteOptions} [options]
@@ -226,6 +266,7 @@ async function seedQuoteViaFrontend(world, options = {}) {
   const { request, postForm } = await driveQuoteToCheckYourAnswers(options)
 
   world.submittedEmail = options.email ?? SEED_EMAIL
+  world.quoteLpaNames = (options.boundary ?? SEED_BOUNDARY).lpaNames
   world.quoteSubmittedAt = new Date().toISOString()
   const submit = await postForm(
     '/quote/check-your-answers',

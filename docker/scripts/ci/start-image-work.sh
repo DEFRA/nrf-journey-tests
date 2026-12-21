@@ -5,9 +5,10 @@
 #
 # The backend and impact assessor builds use `docker compose build` so the images
 # match what `docker compose up` uses. The frontend and admin frontend are built
-# with `docker buildx build` from their depends-on checkouts. Pulls skip services with a build section: the
-# frontend and admin frontend images may only exist locally, so each is only
-# pulled when there is no depends-on checkout to build it from.
+# with `docker buildx build` from their depends-on checkouts. Pulls skip
+# services with a build section: the frontend and admin frontend images may only
+# exist locally, so each is only pulled when there is no depends-on checkout to
+# build it from.
 #
 # Env: BUILDX_BUILDER - Buildx builder with a cache-capable driver
 #      NRF_BACKEND, NRF_BACKEND_PATH, NRF_IMPACT_ASSESSOR_PATH (read by compose.yml)
