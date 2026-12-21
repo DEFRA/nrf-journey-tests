@@ -107,8 +107,7 @@ function browserProxy() {
 export class PlaywrightWorld extends World {
   #nrfReference
 
-  // Every quote the scenario creates, which the After hook deletes if the
-  // scenario passes
+  // Every quote the scenario creates, which the After hook deletes
   createdReferences = []
 
   // Each EDP's capacity before the scenario changed it, by the path of its
