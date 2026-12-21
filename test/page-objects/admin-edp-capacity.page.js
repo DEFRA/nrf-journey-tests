@@ -7,38 +7,54 @@ class AdminEdpCapacityPage extends Page {
    * @param {object} params
    * @param {number} params.capacity
    * @param {Map<string, number>} [params.previousCapacities] - filled in with
-   * each EDP's capacity before the change, by the path of its change page, as
-   * each one is saved, so those changed before a failure can still be restored
+   * each EDP's capacity before the change, by the path of its change page,
+   * before each one is saved, so any that may have changed before a failure
+   * can still be restored
    */
   async setEveryEdpCapacity({ capacity, previousCapacities = new Map() }) {
     await this.open('/edp-capacity')
     const changePaths = await this.page
       .getByRole('link', { name: /^Change\s*the capacity of / })
       .evaluateAll((links) => links.map((link) => link.getAttribute('href')))
+    assert.ok(
+      changePaths.length > 0,
+      'The admin EDP capacity page lists no EDPs to change'
+    )
     for (const changePath of changePaths) {
-      const previousCapacity = await this.#setCapacity({ changePath, capacity })
-      previousCapacities.set(changePath, previousCapacity)
+      await this.#setCapacity({ changePath, capacity, previousCapacities })
     }
   }
 
   /**
-   * Gives each EDP back the capacity it had before setEveryEdpCapacity.
+   * Gives each EDP back the capacity it had before setEveryEdpCapacity. Tries
+   * every EDP, then throws one error naming each that could not be restored.
    * @param {Map<string, number>} capacities - by the path of its change page
    */
   async restoreCapacities(capacities) {
+    const failures = []
     for (const [changePath, capacity] of capacities) {
-      await this.#setCapacity({ changePath, capacity })
+      try {
+        await this.#setCapacity({ changePath, capacity })
+      } catch (error) {
+        failures.push(`${changePath} (${capacity}): ${error.message}`)
+      }
+    }
+    if (failures.length) {
+      throw new Error(failures.join('\n'))
     }
   }
 
   /**
-   * @param {{ changePath: string, capacity: number }} params
-   * @returns {Promise<number>} the EDP's capacity before the change
+   * @param {object} params
+   * @param {string} params.changePath
+   * @param {number} params.capacity
+   * @param {Map<string, number>} [params.previousCapacities] - given the EDP's
+   * capacity before Save is clicked
    */
-  async #setCapacity({ changePath, capacity }) {
+  async #setCapacity({ changePath, capacity, previousCapacities }) {
     await this.open(changePath)
     const input = this.page.getByLabel(/Change the capacity of /)
-    const previousCapacity = Number(await input.inputValue())
+    previousCapacities?.set(changePath, Number(await input.inputValue()))
     await input.fill(String(capacity))
     await this.page.getByRole('button', { name: 'Save' }).click()
     await this.page.waitForURL(/notification=/)
@@ -50,7 +66,6 @@ class AdminEdpCapacityPage extends Page {
       'capacity-changed',
       `The admin did not change the capacity at ${changePath}`
     )
-    return previousCapacity
   }
 }
 

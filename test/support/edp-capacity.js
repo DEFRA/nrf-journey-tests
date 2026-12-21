@@ -52,8 +52,9 @@ export async function raiseEdpCapacity(world) {
 
 /**
  * Gives every EDP back the capacity a scenario changed, whether or not it
- * passed, so the scenarios after it have room again. A failed restore is
- * attached rather than thrown, so it can't hide why the scenario failed.
+ * passed, so the scenarios after it have room again. Every EDP is tried, and
+ * any failed restores are attached rather than thrown, so they can't hide why
+ * the scenario failed.
  * @param {import('./world.js').PlaywrightWorld} world
  */
 export async function restoreEdpCapacity(world) {
@@ -63,7 +64,7 @@ export async function restoreEdpCapacity(world) {
     await world.pageObjects.adminEdpCapacityPage.restoreCapacities(capacities)
   } catch (error) {
     world.attach(
-      `EDP capacity not restored (${[...capacities].join(', ')}): ${error.message}`,
+      `EDP capacity not restored for:\n${error.message}`,
       'text/plain'
     )
   }
