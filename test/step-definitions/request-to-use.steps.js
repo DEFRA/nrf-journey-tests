@@ -53,18 +53,7 @@ Given(
 )
 
 Given(
-  'I have created another quote for Nature Restoration Levy with {int} housing units',
-  { timeout: 120_000 },
-  /** @this {PlaywrightWorld} */
-  async function (housingUnits) {
-    await seedQuoteViaFrontend(this, { housingUnits })
-  }
-)
-
-// The same seed as the step above, for the first quote of a scenario: its
-// commitment certificate can then be for fewer housing units than the amendment's
-Given(
-  'I have created a quote for Nature Restoration Levy with {int} housing units',
+  'I have created a/another quote for Nature Restoration Levy with {int} housing units',
   { timeout: 120_000 },
   /** @this {PlaywrightWorld} */
   async function (housingUnits) {
