@@ -14,8 +14,9 @@ let invitedAddressIsListed = false
 // A scenario tagged with it starts without access, to test the access page
 export const WITHOUT_PRIVATE_BETA_ACCESS_TAG = '@without-private-beta-access'
 
-// A scenario tagged with it changes the invite list in the admin, which the
-// suite can only do where the admin's sign-in is switched off
+// A scenario tagged with it uses the admin, such as to change the invite list
+// or check a quote, which the suite can reach only where the admin's sign-in
+// is switched off
 export const ADMIN_SIGN_IN_OFF_TAG = '@admin-sign-in-off'
 
 // What the admin records when the suite has to add its own invited address

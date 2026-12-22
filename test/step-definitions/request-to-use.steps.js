@@ -131,6 +131,14 @@ Given(
       requestToUseCheckYourAnswersPage
     } = this.pageObjects
     await acceptLevyPage.open()
+    await waitForVisible(
+      this.page,
+      acceptLevyPage.provisionalAmountHeading,
+      'the provisional levy amount'
+    )
+    this.acceptedProvisionalAmount = poundsIn(
+      await acceptLevyPage.provisionalAmountHeading.textContent()
+    )
     await acceptLevyPage.acceptAmount()
     await clickContinue(this.page)
     await this.page.waitForURL(/\/request-to-use\/variation/)
@@ -705,6 +713,51 @@ Then(
   }
 )
 
+// Only for a scenario tagged @admin-sign-in-off, which runs only where the
+// admin can be reached
+Then(
+  'the admin quote page should show the levy history',
+  /** @this {PlaywrightWorld} */
+  async function (expectedRows) {
+    const { adminQuotePage } = this.pageObjects
+    await adminQuotePage.openAndWait(this.nrfReference)
+    await adminQuotePage.tab('Levy').click()
+
+    const levyHistory = await adminQuotePage.levyHistory()
+    assert.deepEqual(
+      levyHistory.map(({ Journey, Units }) => ({
+        journey: Journey,
+        units: Units
+      })),
+      expectedRows.hashes()
+    )
+  }
+)
+
+// Only for a scenario tagged @admin-sign-in-off, which runs only where the
+// admin can be reached
+Then(
+  'the latest levy in the admin levy history should be the amount I accepted',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(
+      this.acceptedProvisionalAmount,
+      'No levy amount was accepted earlier in this scenario'
+    )
+    const { adminQuotePage } = this.pageObjects
+    await adminQuotePage.openAndWait(this.nrfReference)
+    await adminQuotePage.tab('Levy').click()
+
+    const [latest] = await adminQuotePage.levyHistory()
+    // The accept levy page rounds to whole pounds, the admin shows any pence
+    assert.equal(
+      Math.round(poundsIn(latest?.['Provisional amount'] ?? '')),
+      this.acceptedProvisionalAmount,
+      `Expected the latest levy history row to have the provisional amount accepted, but it was ${latest?.['Provisional amount']}`
+    )
+  }
+)
+
 When(
   'I request to use the levy for {string}',
   /** @this {PlaywrightWorld} */
@@ -1139,6 +1192,16 @@ const expectedLevyAmount = (baseChargePerUnit, units) =>
     currency: 'GBP',
     maximumFractionDigits: 0
   }).format(baseChargePerUnit * units)
+
+/**
+ * The first pound amount in some text, e.g. 12345.67 for "Amount: £12,345.67 (plus VAT)".
+ * @param {string} text
+ * @returns {number} NaN when the text has no pound amount
+ */
+function poundsIn(text) {
+  const match = /£([\d,]+(?:\.\d+)?)/.exec(text)
+  return match ? Number(match[1].replaceAll(',', '')) : Number.NaN
+}
 
 /**
  * Asserts both levy amount headings on the page object match the amount
