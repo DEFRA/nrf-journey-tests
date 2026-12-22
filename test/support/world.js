@@ -49,6 +49,7 @@ import { AdminEdpCapacityPage } from '../page-objects/admin-edp-capacity.page.js
 import { PrivateBetaSignupPage } from '../page-objects/private-beta-signup.page.js'
 import {
   isBrowserStack,
+  navigationTimeoutMs,
   connectBrowserStack,
   enableIosAutoWait
 } from './browserstack.js'
@@ -149,7 +150,7 @@ export class PlaywrightWorld extends World {
     }
 
     this.page = await this.context.newPage()
-    this.page.setDefaultNavigationTimeout(isBrowserStack ? 90_000 : 60_000)
+    this.page.setDefaultNavigationTimeout(navigationTimeoutMs)
     enableIosAutoWait(this.page)
     this.pageObjects = {
       homePage: new HomePage(this.page, baseUrl),
