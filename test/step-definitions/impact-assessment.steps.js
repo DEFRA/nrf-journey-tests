@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { Given, Then } from '@cucumber/cucumber'
+import { navigationTimeoutMs } from '../support/browserstack.js'
 
 /** @typedef {import('../support/world.js').PlaywrightWorld} PlaywrightWorld */
 /** @typedef {import('../page-objects/admin-quote.page.js').AdminQuotePage} AdminQuotePage */
@@ -8,7 +9,12 @@ import { Given, Then } from '@cucumber/cucumber'
 // picked up the SNS message, so the admin page is reloaded until it shows
 const IMPACT_WAIT_MS = 90_000
 const POLL_INTERVAL_MS = 3_000
-const IMPACT_STEP_TIMEOUT_MS = 120_000
+// A load that starts just before the deadline can take the whole navigation
+// timeout plus the wait for the heading, so the step allows for one more load
+// and still reports the last totals seen rather than a bare Cucumber timeout
+const HEADING_WAIT_MS = 10_000
+const IMPACT_STEP_TIMEOUT_MS =
+  IMPACT_WAIT_MS + navigationTimeoutMs + HEADING_WAIT_MS + 10_000
 
 const IMPACT_TOTAL_KEYS = [
   'Nitrogen total (kg per year)',
@@ -52,7 +58,9 @@ async function waitForImpactTotals({ world, isWanted, description }) {
     if (totals && isWanted(totals)) {
       return totals
     }
-    await world.page.waitForTimeout(POLL_INTERVAL_MS)
+    await world.page.waitForTimeout(
+      Math.min(POLL_INTERVAL_MS, Math.max(0, deadline - Date.now()))
+    )
   }
   return assert.fail(
     `Expected ${description} within ${IMPACT_WAIT_MS / 1000}s, but the admin quote page showed ${totals ?? 'no impact assessment'}`
