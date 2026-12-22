@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import { Given, When, Then } from '@cucumber/cucumber'
-import { findNotifyEmail } from '../support/find-notify-email.js'
+import {
+  findNotifyEmail,
+  findNotifyEmailTimeoutMs
+} from '../support/find-notify-email.js'
 import { assertSummaryRow } from '../support/assert-summary-row.js'
 import { attachScreenshot } from '../support/attach-screenshot.js'
 import { waitForVisible } from '../support/wait-for-visible.js'
@@ -365,7 +368,7 @@ Then(
 
 Then(
   'I have been sent a confirmation email',
-  { timeout: 60_000 },
+  { timeout: findNotifyEmailTimeoutMs },
   /** @this {PlaywrightWorld} */
   async function () {
     const nrfReference = this.nrfReference

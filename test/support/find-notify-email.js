@@ -6,6 +6,8 @@ const retryDelayMs = 1_000
 const maxAttempts = 50
 const acceptedStatuses = ['sending', 'delivered']
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+// Step timeout above the retry delays, as each Notify request adds time, so the search reports its own failure first
+const findNotifyEmailTimeoutMs = maxAttempts * retryDelayMs + 40_000
 
 async function findNotifyEmail(
   world,
@@ -35,6 +37,7 @@ async function findNotifyEmail(
     ? new Date(sentAfter).getTime() - clockSkewBufferMs
     : 0
 
+  const startedAt = Date.now()
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const response = await client.getNotifications('email')
     const notifications = response.data?.notifications ?? []
@@ -78,11 +81,11 @@ async function findNotifyEmail(
   }
 
   log?.(
-    `gave up after ${maxAttempts} attempts (~${
-      (maxAttempts * retryDelayMs) / 1000
-    }s) ` + `looking for email to ${emailAddress} containing "${expectedText}"`
+    `gave up after ${maxAttempts} attempts (${Math.round(
+      (Date.now() - startedAt) / 1000
+    )}s) ` + `looking for email to ${emailAddress} containing "${expectedText}"`
   )
   return null
 }
 
-export { findNotifyEmail }
+export { findNotifyEmail, findNotifyEmailTimeoutMs }

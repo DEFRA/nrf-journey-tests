@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { Given, When, Then } from '@cucumber/cucumber'
 import { waitForVisible } from '../support/wait-for-visible.js'
 import { clickContinue } from '../support/click-continue.js'
-import { findNotifyEmail } from '../support/find-notify-email.js'
+import {
+  findNotifyEmail,
+  findNotifyEmailTimeoutMs
+} from '../support/find-notify-email.js'
 import { assertSummaryRow } from '../support/assert-summary-row.js'
 import { whenAdminSignInIsOff } from '../support/when-admin-sign-in-is-off.js'
 import {
@@ -765,7 +768,7 @@ async function captureRetrieveQuoteEmail(excludeBody) {
 
 Then(
   'I have been sent the retrieve quote email',
-  { timeout: 60_000 },
+  { timeout: findNotifyEmailTimeoutMs },
   /** @this {PlaywrightWorld} */
   async function () {
     await captureRetrieveQuoteEmail.call(this)
@@ -774,7 +777,7 @@ Then(
 
 Then(
   'I have been sent a new retrieve quote email',
-  { timeout: 60_000 },
+  { timeout: findNotifyEmailTimeoutMs },
   /** @this {PlaywrightWorld} */
   async function () {
     await captureRetrieveQuoteEmail.call(this, this.retrieveQuoteEmailBody)
@@ -783,7 +786,7 @@ Then(
 
 Then(
   'I have been sent the request to use confirmation email',
-  { timeout: 60_000 },
+  { timeout: findNotifyEmailTimeoutMs },
   /** @this {PlaywrightWorld} */
   async function () {
     assert.ok(
@@ -831,7 +834,7 @@ const NE_OPERATIONS_EMAIL_ADDRESS =
 
 Then(
   'the Natural England operations team has been sent the new certificate email',
-  { timeout: 60_000 },
+  { timeout: findNotifyEmailTimeoutMs },
   /** @this {PlaywrightWorld} */
   async function () {
     assert.ok(
