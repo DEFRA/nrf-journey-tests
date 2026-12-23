@@ -14,7 +14,7 @@ class AdminEdpCapacityPage extends Page {
   async setEveryEdpCapacity({ capacity, previousCapacities = new Map() }) {
     await this.open('/edp-capacity')
     const changePaths = await this.page
-      .getByRole('link', { name: /^Change\s*the capacity of / })
+      .getByRole('link', { name: /^change\s*the capacity of /i })
       .evaluateAll((links) => links.map((link) => link.getAttribute('href')))
     assert.ok(
       changePaths.length > 0,
