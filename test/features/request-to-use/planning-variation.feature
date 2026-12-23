@@ -11,7 +11,8 @@ Feature: Planning variation questions in the request to use journey
     Then I should be taken to "/request-to-use/defra-account-user-type"
 
   Scenario: Entering the NRL reference for the original planning permission when the boundaries match, and the committed reference cannot be retrieved again
-    Given I have created a quote for Nature Restoration Levy
+    # The original certificate is for fewer housing units than the new quote, so the amendment goes on
+    Given I have created a quote for Nature Restoration Levy with 5 housing units
     And I am on the review and amend quote details page for my quote
     And I have submitted my request to use the levy
     And I have created a quote for Nature Restoration Levy
@@ -70,7 +71,9 @@ Feature: Planning variation questions in the request to use journey
     And I say the development is an amendment
     And I say the original planning permission was committed
     And I enter the NRL reference of my submitted request as the original NRL reference
-    Then I should be taken to "/request-to-use/defra-account-user-type"
+    # The original certificate is for the same number of housing units as the new quote, so the amendment is told to use it
+    Then I should be taken to "/request-to-use/use-original-commitment"
+    And I should see the "You can use your original commitment certificate for this planning application" heading
 
   Scenario: Entering an original NRL reference that does not exist
     Given I have created a quote for Nature Restoration Levy
