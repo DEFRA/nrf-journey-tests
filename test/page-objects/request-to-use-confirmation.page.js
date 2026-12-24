@@ -16,10 +16,6 @@ class RequestToUseConfirmationPage extends Page {
   get whatHappensNextHeading() {
     return this.page.locator('h2', { hasText: 'What happens next' })
   }
-
-  get signOutButton() {
-    return this.page.getByRole('button', { name: 'Sign out' })
-  }
 }
 
 export { RequestToUseConfirmationPage }
