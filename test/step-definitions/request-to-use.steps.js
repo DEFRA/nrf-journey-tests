@@ -15,10 +15,9 @@ import {
   TWO_LPAS_BOUNDARY
 } from '../support/seed-quote.js'
 import {
-  prepareDefraIdUser,
-  signInToDefraId,
   signInWithNamedAccount,
-  waitForSignOutToFinish
+  signInWithSharedSession,
+  leaveSharedSession
 } from '../support/defra-id/index.js'
 
 /** @typedef {import('../support/world.js').PlaywrightWorld} PlaywrightWorld */
@@ -92,7 +91,7 @@ Given(
 )
 
 // Submitting from Check your answers is what gives the quote its commitment
-// certificate, which the original NRL reference lookup requires. Signing out
+// certificate, which the original NRL reference lookup requires. Being signed out
 // afterwards clears every journey's answers, so a scenario that goes on to
 // amend the planning permission creates another quote.
 Given(
@@ -106,12 +105,10 @@ Given(
     await this.page.waitForURL(/\/request-to-use\/accept-levy/)
     // Check your answers fails with the incomplete answers page until every
     // answer has been given, so an employee signs in and completes the journey
-    // before submitting. The step signs out again afterwards so the journey
+    // before submitting. The step leaves the browser signed out again so the journey
     // continues in its previous signed-out state, which the later pages (eg
     // who the levy is for) depend on
-    await prepareDefraIdUser({ world: this, userType: 'employee' })
-    await this.pageObjects.enterAddressPage.open()
-    await signInToDefraId(this)
+    await signInWithSharedSession(this)
     const {
       acceptLevyPage,
       variationPage,
@@ -145,8 +142,7 @@ Given(
     await this.page.waitForURL(/\/request-to-use\/confirmation/)
     this.submittedNrfReference = this.nrfReference
     this.requestToUseEmail = this.defraIdUser.email
-    await this.pageObjects.requestToUseConfirmationPage.signOutButton.click()
-    await waitForSignOutToFinish(this.page)
+    await leaveSharedSession(this)
   }
 )
 

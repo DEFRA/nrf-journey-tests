@@ -1,11 +1,16 @@
 // The only module step definitions and hooks import for Defra ID sign-in. It
 // picks the defra-id-stub or the real Defra ID from DEFRA_ID_MODE (default
 // "real"); everything specific to one of them lives in its own subfolder.
-import { baseUrl } from '../base-url.js'
+import { adminBaseUrl, baseUrl } from '../base-url.js'
 import { getDefraIdUser } from './users.js'
 import { registerStubUser, expireStubUser } from './stub/api.js'
 import { signInWithStub } from './stub/sign-in.js'
-import { signInWithRealDefraId } from './real/sign-in.js'
+import { isAskedToSignIn, signInWithRealDefraId } from './real/sign-in.js'
+import {
+  deleteSharedSession,
+  restoreSharedSession,
+  saveSharedSession
+} from './real/shared-session.js'
 import { clickContinue } from '../click-continue.js'
 import { SEED_EMAIL } from '../seed-quote.js'
 
@@ -33,6 +38,15 @@ const REQUEST_TO_USE_PREFIX = '/request-to-use/'
 const CHECK_EMAIL_PATH = '/request-to-use/check-email'
 const REDIRECT_TIMEOUT_MS = 60_000
 const SIGNED_OUT_PATH = '/manage/start-page'
+const SERVICE_SESSION_COOKIE = 'session'
+
+const serviceUrl = new URL(baseUrl)
+const SHARED_SESSION_LOCK = 'shared-defra-id-session'
+// Cookies of any host but our own: Defra ID's, and One Login's behind it
+const ownHosts = [serviceUrl.hostname, new URL(adminBaseUrl).hostname]
+const DEFRA_ID_COOKIE_DOMAIN = new RegExp(
+  `^(?!(${ownHosts.map(RegExp.escape).join('|')})$)`
+)
 
 /**
  * Prepares a Defra ID account for the scenario. It becomes `world.defraIdUser`,
@@ -121,6 +135,56 @@ export async function signInToDefraId(
 }
 
 /**
+ * Signs in as the employee, for a scenario that needs a signed-in user but
+ * isn't testing sign-in. Real mode signs in once and shares that Defra ID
+ * session with the rest of the run, because One Login blocks an IP address that
+ * signs in too often. So end it with leaveSharedSession: signing out would end
+ * it for every scenario.
+ * @param {PlaywrightWorld} world
+ */
+export async function signInWithSharedSession(world) {
+  await prepareDefraIdUser({ world, userType: 'employee' })
+  if (isStubMode) {
+    await world.pageObjects.enterAddressPage.open()
+    await signInToDefraId(world)
+    return
+  }
+  // One worker at a time, so the others wait for the first sign-in and use its
+  // session rather than each signing in
+  await navigator.locks.request(SHARED_SESSION_LOCK, () =>
+    signInWithSavedSession(world)
+  )
+}
+
+/** @param {PlaywrightWorld} world */
+async function signInWithSavedSession(world) {
+  const { page, context, pageObjects } = world
+  const hasSession = await restoreSharedSession(context)
+  await pageObjects.enterAddressPage.open()
+
+  if (
+    hasSession &&
+    !(await isAskedToSignIn({ page, serviceOrigin: serviceUrl.origin }))
+  ) {
+    await waitForRequestToUsePage(page, { stopAtEmailCheck: false })
+    return
+  }
+
+  await signInToDefraId(world)
+  await saveSharedSession({ context, domain: DEFRA_ID_COOKIE_DOMAIN })
+}
+
+/**
+ * Leaves the browser signed out of the service and Defra ID, with no journey
+ * answers, but keeps the shared Defra ID session alive for other scenarios.
+ * @param {PlaywrightWorld} world
+ */
+export async function leaveSharedSession({ context }) {
+  await context.clearCookies({ name: SERVICE_SESSION_COOKIE })
+  await context.clearCookies({ domain: DEFRA_ID_COOKIE_DOMAIN })
+}
+
+/**
  * Signs in, on the Defra ID sign-in page the browser is on, with an account
  * prepared under a name (see prepareDefraIdUser). It becomes the scenario's
  * Defra ID user.
@@ -190,8 +254,7 @@ export async function waitForDefraIdPage(
   page,
   { timeout = REDIRECT_TIMEOUT_MS } = {}
 ) {
-  const serviceOrigin = new URL(baseUrl).origin
-  await page.waitForURL((url) => url.origin !== serviceOrigin, { timeout })
+  await page.waitForURL((url) => url.origin !== serviceUrl.origin, { timeout })
 }
 
 /**
@@ -204,12 +267,15 @@ export async function waitForDefraIdPage(
  * @param {import('playwright').Page} page
  */
 export async function waitForSignOutToFinish(page) {
-  const serviceOrigin = new URL(baseUrl).origin
   await page.waitForURL(
-    (url) => url.origin === serviceOrigin && url.pathname === SIGNED_OUT_PATH,
+    (url) =>
+      url.origin === serviceUrl.origin && url.pathname === SIGNED_OUT_PATH,
     { timeout: REDIRECT_TIMEOUT_MS }
   )
 }
+
+/** Forgets the shared Defra ID session at the end of the run. */
+export const cleanUpSharedSession = () => deleteSharedSession()
 
 /**
  * Removes the scenario's stub users. Does nothing in real mode.

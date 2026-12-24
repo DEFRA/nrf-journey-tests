@@ -13,7 +13,7 @@ import {
   startBrowserStackLocal,
   stopBrowserStackLocal
 } from './browserstack.js'
-import { cleanUpDefraIdUser } from './defra-id/index.js'
+import { cleanUpDefraIdUser, cleanUpSharedSession } from './defra-id/index.js'
 import { isAdminSignInOff } from './base-url.js'
 import {
   canStartAlongside,
@@ -28,7 +28,7 @@ import {
 } from './private-beta-access.js'
 
 // Scenarios run in parallel workers and the global hooks run once per worker
-// process, so failedCount is that worker's count. The FAILED file only needs to exist.
+// thread, so failedCount is that worker's count. The FAILED file only needs to exist.
 let failedCount = 0
 
 /**
@@ -131,6 +131,7 @@ After({ timeout: 150_000 }, async function (scenario) {
 
 AfterAll({ timeout: 60_000 }, async function () {
   if (isBrowserStack) await stopBrowserStackLocal()
+  await cleanUpSharedSession()
 
   if (failedCount > 0) {
     fs.writeFileSync('FAILED', JSON.stringify({ failed: failedCount }))

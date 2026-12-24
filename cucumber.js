@@ -1,5 +1,5 @@
 // Scenarios each launch their own browser and session, so they run in parallel
-// worker processes. BrowserStack stays serial: each worker would start its own
+// worker threads. BrowserStack stays serial: each worker would start its own
 // Local tunnel and use another device session. Set PARALLEL_WORKERS to override
 // the default, e.g. when a slower runner times out under load.
 const parallelWorkers = process.env.PARALLEL_WORKERS
