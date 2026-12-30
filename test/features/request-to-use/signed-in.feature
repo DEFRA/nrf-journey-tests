@@ -15,6 +15,6 @@ Feature: Request to use journey when already signed in with Defra ID
     Then I should be asked about my updated email address
     When I continue with this email address
     Then I should be signed in and can enter my address
-    And I should see the sign out link
+    And I should see the sign out button
     When I sign out
     Then I should be signed out of the service and Defra ID

@@ -94,6 +94,9 @@ const devices = Object.fromEntries([
 
 export const isBrowserStack = Boolean(deviceKey)
 
+// How long a page may take to load. Real remote devices are slower.
+export const navigationTimeoutMs = isBrowserStack ? 90_000 : 60_000
+
 const localIdentifier = `nrf-journey-tests-${process.env.GITHUB_RUN_ID || 'local'}-${deviceKey}`
 
 const wsEndpoint = (caps) =>

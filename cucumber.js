@@ -1,15 +1,10 @@
 // Scenarios each launch their own browser and session, so they run in parallel
-// worker processes. BrowserStack stays serial: each worker would start its own
+// worker threads. BrowserStack stays serial: each worker would start its own
 // Local tunnel and use another device session. Set PARALLEL_WORKERS to override
 // the default, e.g. when a slower runner times out under load.
 const parallelWorkers = process.env.PARALLEL_WORKERS
   ? Number(process.env.PARALLEL_WORKERS)
   : 3
-
-// Scenarios tagged @stub need something only the defra-id-stub can do, such
-// as an account with the email address of the quote
-const isStubMode = process.env.DEFRA_ID_MODE === 'stub'
-const tags = isStubMode ? 'not @pending' : 'not @pending and not @stub'
 
 export default {
   // BrowserStack runs cover one upload and one draw journey, end to end. The
@@ -24,7 +19,7 @@ export default {
       ]
     : ['test/features/**/*.feature'],
   parallel: process.env.BROWSERSTACK_DEVICE ? 0 : parallelWorkers,
-  tags,
+  tags: 'not @pending',
   // Real remote browsers occasionally stall for about a minute (the page stops
   // responding, or a meta refresh never fires). Retry a failed scenario once on
   // BrowserStack, in a fresh session; local and CI runs don't retry. Firefox on

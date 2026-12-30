@@ -1,0 +1,21 @@
+{
+  "type": "FeatureCollection",
+  "name": "larger_boundary",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {},
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [1.24, 52.788],
+            [1.262, 52.788],
+            [1.251, 52.808],
+            [1.24, 52.788]
+          ]
+        ]
+      }
+    }
+  ]
+}

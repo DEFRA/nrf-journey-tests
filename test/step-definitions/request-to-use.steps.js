@@ -2,17 +2,22 @@ import assert from 'node:assert/strict'
 import { Given, When, Then } from '@cucumber/cucumber'
 import { waitForVisible } from '../support/wait-for-visible.js'
 import { clickContinue } from '../support/click-continue.js'
-import { findNotifyEmail } from '../support/find-notify-email.js'
+import {
+  findNotifyEmail,
+  findNotifyEmailTimeoutMs
+} from '../support/find-notify-email.js'
 import { assertSummaryRow } from '../support/assert-summary-row.js'
-import { isAdminSignInOff } from '../support/base-url.js'
+import { whenAdminSignInIsOff } from '../support/when-admin-sign-in-is-off.js'
 import {
   seedQuoteViaFrontend,
   SEED_EMAIL,
-  LARGER_POLYGON
+  LARGER_BOUNDARY,
+  TWO_LPAS_BOUNDARY
 } from '../support/seed-quote.js'
 import {
-  prepareDefraIdUser,
-  signInToDefraId
+  signInWithNamedAccount,
+  signInWithSharedSession,
+  leaveSharedSession
 } from '../support/defra-id/index.js'
 
 /** @typedef {import('../support/world.js').PlaywrightWorld} PlaywrightWorld */
@@ -27,17 +32,68 @@ Given(
 )
 
 Given(
+  'I have created a quote for Nature Restoration Levy with the email address of my matching Defra ID account',
+  { timeout: 120_000 },
+  /** @this {PlaywrightWorld} */
+  async function () {
+    await seedQuoteViaFrontend(this, {
+      email: this.defraIdAccounts.matching.email
+    })
+  }
+)
+
+Given(
+  'I have created a quote for Nature Restoration Levy with a boundary crossing two local planning authorities',
+  { timeout: 120_000 },
+  /** @this {PlaywrightWorld} */
+  async function () {
+    await seedQuoteViaFrontend(this, { boundary: TWO_LPAS_BOUNDARY })
+  }
+)
+
+Given(
+  'I have created a/another quote for Nature Restoration Levy with {int} housing units',
+  { timeout: 120_000 },
+  /** @this {PlaywrightWorld} */
+  async function (housingUnits) {
+    await seedQuoteViaFrontend(this, { housingUnits })
+  }
+)
+
+Given(
   'I have created another quote for Nature Restoration Levy with a different boundary',
   { timeout: 120_000 },
   /** @this {PlaywrightWorld} */
   async function () {
-    await seedQuoteViaFrontend(this, LARGER_POLYGON)
+    await seedQuoteViaFrontend(this, { boundary: LARGER_BOUNDARY })
+  }
+)
+
+// On test every run raises the EDP capacity far above what a quote can have,
+// so this sets it back to the real capacity, and the After hook gives back
+// what it was. Where the admin's sign-in is on, the capacity was never raised.
+Given(
+  'the EDP can commit to {int} housing units',
+  { timeout: 60_000 },
+  /** @this {PlaywrightWorld} */
+  async function (capacity) {
+    await whenAdminSignInIsOff({
+      world: this,
+      run: async () => {
+        this.edpCapacitiesToRestore = new Map()
+        await this.pageObjects.adminEdpCapacityPage.setEveryEdpCapacity({
+          capacity,
+          previousCapacities: this.edpCapacitiesToRestore
+        })
+      }
+    })
   }
 )
 
 // Submitting from Check your answers is what gives the quote its commitment
-// certificate, which the original NRL reference lookup requires. The session
-// survives the submission, so the review page can be reopened afterwards.
+// certificate, which the original NRL reference lookup requires. Being signed out
+// afterwards clears every journey's answers, so a scenario that goes on to
+// amend the planning permission creates another quote.
 Given(
   'I have submitted my request to use the levy',
   { timeout: 120_000 },
@@ -49,12 +105,10 @@ Given(
     await this.page.waitForURL(/\/request-to-use\/accept-levy/)
     // Check your answers fails with the incomplete answers page until every
     // answer has been given, so an employee signs in and completes the journey
-    // before submitting. The step signs out again afterwards so the journey
+    // before submitting. The step leaves the browser signed out again so the journey
     // continues in its previous signed-out state, which the later pages (eg
     // who the levy is for) depend on
-    await prepareDefraIdUser({ world: this, userType: 'employee' })
-    await this.pageObjects.enterAddressPage.open()
-    await signInToDefraId(this)
+    await signInWithSharedSession(this)
     const {
       acceptLevyPage,
       variationPage,
@@ -63,6 +117,14 @@ Given(
       requestToUseCheckYourAnswersPage
     } = this.pageObjects
     await acceptLevyPage.open()
+    await waitForVisible(
+      this.page,
+      acceptLevyPage.provisionalAmountHeading,
+      'the provisional levy amount'
+    )
+    this.acceptedProvisionalAmount = poundsIn(
+      await acceptLevyPage.provisionalAmountHeading.textContent()
+    )
     await acceptLevyPage.acceptAmount()
     await clickContinue(this.page)
     await this.page.waitForURL(/\/request-to-use\/variation/)
@@ -79,11 +141,8 @@ Given(
     await requestToUseCheckYourAnswersPage.confirm()
     await this.page.waitForURL(/\/request-to-use\/confirmation/)
     this.submittedNrfReference = this.nrfReference
-    await this.pageObjects.requestToUseConfirmationPage.signOutLink.click()
-    await this.page.waitForLoadState('load')
-    await this.pageObjects.reviewQuoteDetailsPage.open(
-      '/request-to-use/review-quote-details'
-    )
+    this.requestToUseEmail = this.defraIdUser.email
+    await leaveSharedSession(this)
   }
 )
 
@@ -101,13 +160,13 @@ Then(
 )
 
 Then(
-  'I should see that my NRL reference has already been used for a previous commitment',
+  'I should see that the NRL reference of my submitted request has already been used for a previous commitment',
   /** @this {PlaywrightWorld} */
   async function () {
     await this.page.waitForURL(/\/request-to-use\/already-committed/)
     const heading = this.page.getByRole('heading', {
       level: 1,
-      name: `${this.nrfReference} has already been used for a previous commitment`
+      name: `${this.submittedNrfReference} has already been used for a previous commitment`
     })
     await waitForVisible(this.page, heading, 'the already committed heading')
   }
@@ -131,16 +190,39 @@ When(
   }
 )
 
+/**
+ * Says the user has an NRL reference, then enters it.
+ * @param {object} params
+ * @param {PlaywrightWorld} params.world
+ * @param {string} params.reference
+ */
+async function enterNrlReference({ world, reference }) {
+  await world.pageObjects.haveNrlReferencePage.selectAnswer('Yes')
+  await clickContinue(world.page)
+  await world.pageObjects.enterNrlReferencePage.fillNrlReference(reference)
+  await clickContinue(world.page)
+}
+
 When(
   'I enter my NRL reference',
   /** @this {PlaywrightWorld} */
   async function () {
-    await this.pageObjects.haveNrlReferencePage.selectAnswer('Yes')
-    await clickContinue(this.page)
-    await this.pageObjects.enterNrlReferencePage.fillNrlReference(
-      this.nrfReference
+    await enterNrlReference({ world: this, reference: this.nrfReference })
+  }
+)
+
+When(
+  'I enter the NRL reference of my submitted request',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(
+      this.submittedNrfReference,
+      'No request to use was submitted earlier in this scenario'
     )
-    await clickContinue(this.page)
+    await enterNrlReference({
+      world: this,
+      reference: this.submittedNrfReference
+    })
   }
 )
 
@@ -431,6 +513,9 @@ When(
   /** @this {PlaywrightWorld} */
   async function () {
     await this.pageObjects.requestToUseCheckYourAnswersPage.confirm()
+    // Whichever account signs in later, the confirmation email goes to the
+    // account that submitted
+    this.requestToUseEmail = this.defraIdUser?.email
   }
 )
 
@@ -567,21 +652,94 @@ Then(
   'the admin quote page should show',
   /** @this {PlaywrightWorld} */
   async function (expectedRows) {
-    if (!isAdminSignInOff) {
-      this.attach(
-        `Admin quote page not checked: admin sign-in is on in ${process.env.ENVIRONMENT}`,
-        'text/plain'
-      )
-      return
-    }
+    await whenAdminSignInIsOff({
+      world: this,
+      run: async () => {
+        const { adminQuotePage } = this.pageObjects
+        await adminQuotePage.openAndWait(this.nrfReference)
 
+        for (const [tab, key, value] of expectedRows.rows()) {
+          await adminQuotePage.tab(tab).click()
+          await assertSummaryRow(
+            adminQuotePage,
+            key,
+            expectedRowValue(this, value)
+          )
+        }
+      }
+    })
+  }
+)
+
+Then(
+  'the admin quote page should list only the local planning authorities of my quote',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(
+      this.quoteLpaNames,
+      'No quote was seeded earlier in this scenario, so its LPAs are not known'
+    )
+    await whenAdminSignInIsOff({
+      world: this,
+      run: async () => {
+        const { adminQuotePage } = this.pageObjects
+        await adminQuotePage.openAndWait(this.nrfReference)
+        await adminQuotePage.tab('Details & dates').click()
+        const lpas = adminQuotePage
+          .summaryRowValue('Local planning authorities')
+          .getByRole('listitem')
+        await waitForVisible(this.page, lpas.first(), 'the LPAs of the quote')
+        assert.deepEqual(
+          (await lpas.allTextContents()).map((name) => name.trim()),
+          this.quoteLpaNames
+        )
+      }
+    })
+  }
+)
+
+// Only for a scenario tagged @admin-sign-in-off, which runs only where the
+// admin can be reached
+Then(
+  'the admin quote page should show the levy history',
+  /** @this {PlaywrightWorld} */
+  async function (expectedRows) {
     const { adminQuotePage } = this.pageObjects
     await adminQuotePage.openAndWait(this.nrfReference)
+    await adminQuotePage.tab('Levy').click()
 
-    for (const [tab, key, value] of expectedRows.rows()) {
-      await adminQuotePage.tab(tab).click()
-      await assertSummaryRow(adminQuotePage, key, expectedRowValue(this, value))
-    }
+    const levyHistory = await adminQuotePage.levyHistory()
+    assert.deepEqual(
+      levyHistory.map(({ Journey, Units }) => ({
+        journey: Journey,
+        units: Units
+      })),
+      expectedRows.hashes()
+    )
+  }
+)
+
+// Only for a scenario tagged @admin-sign-in-off, which runs only where the
+// admin can be reached
+Then(
+  'the latest levy in the admin levy history should be the amount I accepted',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(
+      this.acceptedProvisionalAmount,
+      'No levy amount was accepted earlier in this scenario'
+    )
+    const { adminQuotePage } = this.pageObjects
+    await adminQuotePage.openAndWait(this.nrfReference)
+    await adminQuotePage.tab('Levy').click()
+
+    const [latest] = await adminQuotePage.levyHistory()
+    // The accept levy page rounds to whole pounds, the admin shows any pence
+    assert.equal(
+      Math.round(poundsIn(latest?.['Provisional amount'] ?? '')),
+      this.acceptedProvisionalAmount,
+      `Expected the latest levy history row to have the provisional amount accepted, but it was ${latest?.['Provisional amount']}`
+    )
   }
 )
 
@@ -659,7 +817,7 @@ async function captureRetrieveQuoteEmail(excludeBody) {
 
 Then(
   'I have been sent the retrieve quote email',
-  { timeout: 60_000 },
+  { timeout: findNotifyEmailTimeoutMs },
   /** @this {PlaywrightWorld} */
   async function () {
     await captureRetrieveQuoteEmail.call(this)
@@ -668,10 +826,195 @@ Then(
 
 Then(
   'I have been sent a new retrieve quote email',
-  { timeout: 60_000 },
+  { timeout: findNotifyEmailTimeoutMs },
   /** @this {PlaywrightWorld} */
   async function () {
     await captureRetrieveQuoteEmail.call(this, this.retrieveQuoteEmailBody)
+  }
+)
+
+Then(
+  'I have been sent the request to use confirmation email',
+  { timeout: findNotifyEmailTimeoutMs },
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(
+      this.nrfReference,
+      'No NRL reference was captured earlier in this scenario'
+    )
+    assert.ok(
+      this.requestToUseEmail,
+      'No request to use email: the confirmation email goes to the account that submitted the request to use, so submit it earlier in this scenario'
+    )
+    // The email goes to the email address of the Defra ID account that
+    // submitted the request to use, not to the quote's, so it is looked up
+    // there and not at whichever account is signed in now. The operations
+    // email can go to the same address with the same link, but not as the
+    // target of a Markdown link, hence the closing bracket
+    const expectedText = `/request-to-use/commitment-certificate/${this.nrfReference})`
+    const recipient = this.requestToUseEmail
+    const body = await findNotifyEmail(
+      this,
+      recipient,
+      expectedText,
+      this.quoteSubmittedAt ?? this.scenarioStartedAt
+    )
+
+    assert.ok(
+      body,
+      `No request to use confirmation email to ${recipient} contained "${expectedText}" after all retries — see attached attempt log`
+    )
+    assert.ok(
+      body.includes(`NRL reference: ${this.nrfReference}`),
+      `Expected email body to include "NRL reference: ${this.nrfReference}" but got:\n${body}`
+    )
+    assert.ok(
+      body.includes('Download your commitment certificate'),
+      'Expected the email to link to the commitment certificate'
+    )
+    this.certificateEmailBody = body
+  }
+)
+
+// Where the backend sends the Natural England operations email outside
+// production, unless the environment under test configures another address
+const NE_OPERATIONS_EMAIL_ADDRESS =
+  process.env.NE_OPERATIONS_EMAIL_ADDRESS ?? SEED_EMAIL
+
+Then(
+  'the Natural England operations team has been sent the new certificate email',
+  { timeout: findNotifyEmailTimeoutMs },
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(
+      this.nrfReference,
+      'No NRL reference was captured earlier in this scenario'
+    )
+    assert.ok(
+      this.defraIdUser,
+      'No Defra ID user signed in earlier in this scenario'
+    )
+    assert.ok(
+      this.quoteLpaNames,
+      'No quote was seeded earlier in this scenario, so its LPAs are not known'
+    )
+    // The address is shared by every run, so the reference line identifies
+    // this scenario's email. The developer's quote and certificate emails
+    // to the same address also carry that line, so match the line after it,
+    // which only the operations email has
+    const expectedText = `NRL reference: ${this.nrfReference}\nDeveloper email address:`
+    const body = await findNotifyEmail(
+      this,
+      NE_OPERATIONS_EMAIL_ADDRESS,
+      expectedText,
+      this.quoteSubmittedAt ?? this.scenarioStartedAt
+    )
+
+    assert.ok(
+      body,
+      `No Natural England operations email to ${NE_OPERATIONS_EMAIL_ADDRESS} contained "${expectedText}" after all retries — see attached attempt log`
+    )
+    for (const expected of [
+      `Developer email address: ${this.defraIdUser.email}`,
+      // The whole line, so an extra LPA would fail the check
+      `\nLocal planning authorities: ${this.quoteLpaNames.join(', ')}\n`,
+      `/request-to-use/commitment-certificate/${this.nrfReference}`
+    ]) {
+      assert.ok(
+        body.includes(expected),
+        `Expected the operations email to include "${expected}" but got:\n${body}`
+      )
+    }
+  }
+)
+
+When(
+  'I open the commitment certificate link in the email',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(
+      this.certificateEmailBody,
+      'No commitment certificate email body was captured earlier in this scenario'
+    )
+    // Only the path is used, so the link works whatever host the email names
+    const linkMatch = this.certificateEmailBody.match(
+      /https?:\/\/[^\s)\]>]*?(\/request-to-use\/commitment-certificate\/[^\s)\]>]+)/
+    )
+    assert.ok(
+      linkMatch,
+      `Expected the email to contain a commitment certificate link but found none:\n${this.certificateEmailBody}`
+    )
+    await this.pageObjects.commitmentCertificatePage.open(
+      linkMatch[1].replace('/request-to-use/commitment-certificate/', '')
+    )
+  }
+)
+
+// For a scenario that has not read the confirmation email, for example one
+// whose account holds an address Notify cannot deliver to
+When(
+  'I open my commitment certificate',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    assert.ok(
+      this.nrfReference,
+      'No NRL reference was captured earlier in this scenario'
+    )
+    await this.pageObjects.commitmentCertificatePage.open(this.nrfReference)
+  }
+)
+
+When(
+  'I sign in to Defra ID with my other account and am refused the commitment certificate',
+  { timeout: 120_000 },
+  /** @this {PlaywrightWorld} */
+  async function () {
+    const forbidden = this.page.waitForResponse(
+      (response) =>
+        response.url().includes('/request-to-use/commitment-certificate/') &&
+        response.status() === 403,
+      { timeout: 60_000 }
+    )
+    await signInWithNamedAccount(this, { name: 'other' })
+    await forbidden
+  }
+)
+
+Then(
+  'I should see my commitment certificate',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    const heading = this.pageObjects.commitmentCertificatePage.pageHeading
+    await waitForVisible(
+      this.page,
+      heading,
+      'the commitment certificate heading'
+    )
+    assert.equal(
+      (await heading.textContent()).trim(),
+      'Nature restoration levy – commitment certificate'
+    )
+    assert.ok(
+      (await this.page.content()).includes(this.nrfReference),
+      `Expected the commitment certificate to show ${this.nrfReference}`
+    )
+  }
+)
+
+Then(
+  'I should not see a commitment certificate',
+  /** @this {PlaywrightWorld} */
+  async function () {
+    const heading = this.pageObjects.commitmentCertificatePage.pageHeading
+    await waitForVisible(this.page, heading, 'the error page heading')
+    assert.notEqual(
+      (await heading.textContent()).trim(),
+      'Nature restoration levy – commitment certificate'
+    )
+    assert.ok(
+      !(await this.page.content()).includes(this.nrfReference),
+      'Expected the page to show nothing of the certificate'
+    )
   }
 )
 
@@ -767,8 +1110,8 @@ Given(
   async function () {
     await followRequestToUseLink.call(this)
     await continueWithPrefilledReference.call(this)
-    this.submittedEmail = SEED_EMAIL
-    await this.pageObjects.emailPage.fillEmail(SEED_EMAIL)
+    this.submittedEmail ??= SEED_EMAIL
+    await this.pageObjects.emailPage.fillEmail(this.submittedEmail)
     await clickContinue(this.page)
     await captureRetrieveQuoteEmail.call(this)
     await followMagicLink.call(this)
@@ -834,6 +1177,16 @@ const expectedLevyAmount = (baseChargePerUnit, units) =>
     currency: 'GBP',
     maximumFractionDigits: 0
   }).format(baseChargePerUnit * units)
+
+/**
+ * The first pound amount in some text, e.g. 12345.67 for "Amount: £12,345.67 (plus VAT)".
+ * @param {string} text
+ * @returns {number} NaN when the text has no pound amount
+ */
+function poundsIn(text) {
+  const match = /£([\d,]+(?:\.\d+)?)/.exec(text)
+  return match ? Number(match[1].replaceAll(',', '')) : Number.NaN
+}
 
 /**
  * Asserts both levy amount headings on the page object match the amount

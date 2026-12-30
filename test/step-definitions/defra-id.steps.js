@@ -5,11 +5,11 @@ import {
   prepareDefraIdUser,
   signInToDefraId,
   signInWithNamedAccount,
-  waitForDefraIdPage
+  waitForDefraIdPage,
+  waitForSignOutToFinish
 } from '../support/defra-id/index.js'
 import { waitForVisible } from '../support/wait-for-visible.js'
 import { clickContinue } from '../support/click-continue.js'
-import { SEED_EMAIL } from '../support/seed-quote.js'
 
 /** @typedef {import('../support/world.js').PlaywrightWorld} PlaywrightWorld */
 
@@ -22,6 +22,16 @@ Given(
   }
 )
 
+// The service emails this account, so it needs the address Notify can deliver to
+Given(
+  'I have a Defra ID account as an {word} that can be emailed',
+  { timeout: 30_000 },
+  /** @this {PlaywrightWorld} */
+  async function (userType) {
+    await prepareDefraIdUser({ world: this, userType, stubEmail: 'real' })
+  }
+)
+
 Given(
   'I have another Defra ID account as an {word}',
   { timeout: 30_000 },
@@ -31,17 +41,17 @@ Given(
   }
 )
 
-// Stub mode only: the stub gives an account whatever email address it is
-// registered with, which is how a scenario gets one that matches the quote
+// The quote is created with this account's email address, so the account
+// matches it
 Given(
-  'I have a Defra ID account with the email address of my quote',
+  'I have a matching Defra ID account as an {word}',
   { timeout: 30_000 },
   /** @this {PlaywrightWorld} */
-  async function () {
+  async function (userType) {
     await prepareDefraIdUser({
       world: this,
-      userType: 'employee',
-      email: SEED_EMAIL,
+      userType,
+      stubEmail: 'seed',
       name: 'matching'
     })
   }
@@ -71,6 +81,15 @@ When(
   /** @this {PlaywrightWorld} */
   async function (name) {
     await signInWithNamedAccount(this, { name, stopAtEmailCheck: true })
+  }
+)
+
+When(
+  'I sign in to Defra ID with my {word} account and am shown the organisation picker',
+  { timeout: 120_000 },
+  /** @this {PlaywrightWorld} */
+  async function (name) {
+    await signInWithNamedAccount(this, { name, expectOrganisationPicker: true })
   }
 )
 
@@ -189,8 +208,8 @@ When(
   async function () {
     await this.pageObjects.checkEmailPage.signInAgainOption.check()
     await clickContinue(this.page)
-    // The service asks Defra ID to show its sign-in screen again, so another
-    // account can be picked
+    // The service signs the user out of Defra ID, which returns them to a page
+    // that needs a sign-in, so another account can be picked
     await waitForDefraIdPage(this.page)
   }
 )
@@ -204,13 +223,13 @@ Then(
 )
 
 Then(
-  'I should see the sign out link',
+  'I should see the sign out button',
   /** @this {PlaywrightWorld} */
   async function () {
     await waitForVisible(
       this.page,
-      this.pageObjects.enterAddressPage.signOutLink,
-      'the sign out link'
+      this.pageObjects.enterAddressPage.signOutButton,
+      'the sign out button'
     )
   }
 )
@@ -220,9 +239,8 @@ When(
   { timeout: 60_000 },
   /** @this {PlaywrightWorld} */
   async function () {
-    await this.pageObjects.enterAddressPage.signOutLink.click()
-    // Defra ID returns to the service in stub mode, or its own page in real mode
-    await this.page.waitForLoadState('load')
+    await this.pageObjects.enterAddressPage.signOutButton.click()
+    await waitForSignOutToFinish(this.page)
   }
 )
 
@@ -324,15 +342,15 @@ async function expectCheckEmailPage(world) {
     'the option to sign in again'
   )
   // It comes straight after signing in, so it has no back link, and before
-  // the enter address page, so it has no sign out link
+  // the enter address page, so it has no sign out button
   assert.equal(
     await checkEmailPage.backLink.count(),
     0,
     'the page has a back link'
   )
   assert.equal(
-    await checkEmailPage.signOutLink.count(),
+    await checkEmailPage.signOutButton.count(),
     0,
-    'the page has a sign out link'
+    'the page has a sign out button'
   )
 }

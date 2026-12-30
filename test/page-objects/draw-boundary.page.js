@@ -7,6 +7,10 @@ import { Page } from './page.js'
 // instead of the "Email address" page.
 const PAN_STEPS = 15
 
+// How long the map takes to finish an arrow-key pan (the library animates each
+// one for 400ms).
+const MAP_PAN_ANIMATION_MS = 400
+
 // The exact text the boundary information panel shows when the drawn area
 // isn't eligible via an EDP — no EDP match, or inside an exclusion zone.
 const UNSUPPORTED_AREA_MESSAGE =
@@ -203,11 +207,18 @@ class DrawBoundaryPage extends Page {
 
   async placePoint() {
     await this.page.keyboard.press('Enter')
+    // Let the pan finish, or the next arrow press interrupts it and the point is misplaced
+    await this.page.waitForTimeout(MAP_PAN_ANIMATION_MS)
   }
 
   async panAndPlacePoint(direction) {
-    for (let i = 0; i < PAN_STEPS; i++)
+    // A short delay between presses: in a headed browser, or with several
+    // windows open at once, rapid presses are dropped, so the vertex lands too
+    // close to the previous one and is rejected, leaving Done disabled
+    for (let i = 0; i < PAN_STEPS; i++) {
       await this.page.keyboard.press(direction)
+      await this.page.waitForTimeout(50)
+    }
     await this.placePoint()
   }
 

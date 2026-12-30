@@ -20,6 +20,7 @@ import { ConfirmationPage } from '../page-objects/confirmation.page.js'
 import { DeleteQuotePage } from '../page-objects/delete-quote.page.js'
 import { DeleteQuoteConfirmationPage } from '../page-objects/delete-quote-confirmation.page.js'
 import { RequestToUseCheckYourAnswersPage } from '../page-objects/request-to-use-check-your-answers.page.js'
+import { CommitmentCertificatePage } from '../page-objects/commitment-certificate.page.js'
 import { RequestToUseConfirmationPage } from '../page-objects/request-to-use-confirmation.page.js'
 import { RequestToUseDeleteQuotePage } from '../page-objects/request-to-use-delete-quote.page.js'
 import { RequestToUseDeleteQuoteConfirmationPage } from '../page-objects/request-to-use-delete-quote-confirmation.page.js'
@@ -42,12 +43,17 @@ import { ReviewDetailsPage } from '../page-objects/review-details.page.js'
 import { ReadThisPage } from '../page-objects/read-this.page.js'
 import { AnalyticsInternalPage } from '../page-objects/analytics-internal.page.js'
 import { AdminQuotePage } from '../page-objects/admin-quote.page.js'
+import { AdminBulkDeleteQuotesPage } from '../page-objects/admin-bulk-delete-quotes.page.js'
+import { AdminPrivateBetaUsersPage } from '../page-objects/admin-private-beta-users.page.js'
+import { AdminEdpCapacityPage } from '../page-objects/admin-edp-capacity.page.js'
+import { PrivateBetaSignupPage } from '../page-objects/private-beta-signup.page.js'
 import {
   isBrowserStack,
+  navigationTimeoutMs,
   connectBrowserStack,
   enableIosAutoWait
 } from './browserstack.js'
-import { baseUrl, adminBaseUrl } from './base-url.js'
+import { baseUrl, adminBaseUrl, isLocalStack } from './base-url.js'
 
 // Real remote devices are slower than a local headless browser.
 setDefaultTimeout(isBrowserStack ? 60000 : 15000)
@@ -85,7 +91,7 @@ const debugPerformanceArgs = [
 // CDP test containers reach the internet (Defra ID) only through HTTP_PROXY, but
 // the CDP-hosted frontend must be reached directly.
 function browserProxy() {
-  if (!process.env.HTTP_PROXY || process.env.ENVIRONMENT === undefined) {
+  if (!process.env.HTTP_PROXY || isLocalStack) {
     return {}
   }
   const { origin, username, password } = new URL(process.env.HTTP_PROXY)
@@ -100,6 +106,29 @@ function browserProxy() {
 }
 
 export class PlaywrightWorld extends World {
+  #nrfReference
+
+  // Every quote the scenario creates, which the After hook deletes
+  createdReferences = []
+
+  // Each EDP's capacity before the scenario changed it, by the path of its
+  // admin change page, which the After hook gives back
+  /** @type {Map<string, number> | undefined} */
+  edpCapacitiesToRestore
+
+  // The scenario's latest quote. Creating another quote replaces it, so each
+  // one is also kept in createdReferences.
+  get nrfReference() {
+    return this.#nrfReference
+  }
+
+  set nrfReference(reference) {
+    this.#nrfReference = reference
+    if (!this.createdReferences.includes(reference)) {
+      this.createdReferences.push(reference)
+    }
+  }
+
   async openBrowser(sessionName) {
     if (isBrowserStack) {
       const remote = await connectBrowserStack(sessionName)
@@ -121,10 +150,11 @@ export class PlaywrightWorld extends World {
     }
 
     this.page = await this.context.newPage()
-    this.page.setDefaultNavigationTimeout(isBrowserStack ? 90_000 : 60_000)
+    this.page.setDefaultNavigationTimeout(navigationTimeoutMs)
     enableIosAutoWait(this.page)
     this.pageObjects = {
       homePage: new HomePage(this.page, baseUrl),
+      privateBetaSignupPage: new PrivateBetaSignupPage(this.page, baseUrl),
       whatWouldYouLikeToDoPage: new WhatWouldYouLikeToDoPage(
         this.page,
         baseUrl
@@ -146,6 +176,10 @@ export class PlaywrightWorld extends World {
         baseUrl
       ),
       requestToUseCheckYourAnswersPage: new RequestToUseCheckYourAnswersPage(
+        this.page,
+        baseUrl
+      ),
+      commitmentCertificatePage: new CommitmentCertificatePage(
         this.page,
         baseUrl
       ),
@@ -186,7 +220,16 @@ export class PlaywrightWorld extends World {
       reviewDetailsPage: new ReviewDetailsPage(this.page, baseUrl),
       readThisPage: new ReadThisPage(this.page, baseUrl),
       analyticsInternalPage: new AnalyticsInternalPage(this.page, baseUrl),
-      adminQuotePage: new AdminQuotePage(this.page, adminBaseUrl)
+      adminQuotePage: new AdminQuotePage(this.page, adminBaseUrl),
+      adminBulkDeleteQuotesPage: new AdminBulkDeleteQuotesPage(
+        this.page,
+        adminBaseUrl
+      ),
+      adminPrivateBetaUsersPage: new AdminPrivateBetaUsersPage(
+        this.page,
+        adminBaseUrl
+      ),
+      adminEdpCapacityPage: new AdminEdpCapacityPage(this.page, adminBaseUrl)
     }
   }
 

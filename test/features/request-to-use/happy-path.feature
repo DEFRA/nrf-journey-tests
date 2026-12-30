@@ -3,7 +3,7 @@ Feature: Request to use journey
 
   Scenario: Housing developer completes request to use journey
     Given I have a Defra ID account as an employee
-    And I have created a quote for Nature Restoration Levy
+    And I have created a quote for Nature Restoration Levy with a boundary crossing two local planning authorities
 
     And I am on the review and amend quote details page for my quote
     And I note the number of housing units
@@ -103,6 +103,11 @@ Feature: Request to use journey
     And I should see "1 Development Road" for "Address" on the check your answers page
     When I confirm the declaration
     Then I should see the your details have been submitted page
+    And the Natural England operations team has been sent the new certificate email
+    When I sign out
+    And I open my commitment certificate
+    And I sign in to Defra ID
+    Then I should see my commitment certificate
     And the admin quote page should show
       | tab             | row                                          | value                     |
       | Details & dates | Planning application type                    | Full planning permission  |
@@ -114,6 +119,7 @@ Feature: Request to use journey
       | Developer       | Organisation                                 | Hamblin Housebuilders     |
       | Developer       | Developer name                               | Helen Hanks               |
       | Developer       | Address                                      | 1 Development Road        |
+    And the admin quote page should list only the local planning authorities of my quote
 
   Scenario: Individual completes request to use journey
     Given I have a Defra ID account as an individual
@@ -167,7 +173,7 @@ Feature: Request to use journey
       | Developer       | Address                                      | 1 Development Road        |
 
   Scenario: Agent completes request to use journey
-    Given I have a Defra ID account as an agent
+    Given I have a Defra ID account as an agent that can be emailed
     And I have created a quote for Nature Restoration Levy
 
     And I am on the review and amend quote details page for my quote
@@ -217,6 +223,12 @@ Feature: Request to use journey
       | Email address                                | my Defra ID email address                       | no          |
     When I confirm the declaration
     Then I should see the your details have been submitted page
+    And I have been sent the request to use confirmation email
+    When I sign out
+    And I open the commitment certificate link in the email
+    And I sign in to Defra ID and am shown the organisation picker
+    And I choose "IVY HOUSEBUILDERS LIMITED" on the organisation picker
+    Then I should see my commitment certificate
     And the admin quote page should show
       | tab             | row                                          | value                     |
       | Details & dates | Planning application type                    | Full planning permission  |
@@ -242,9 +254,6 @@ Feature: Request to use journey
       And I request to use the levy for "The business or organisation you work for"
       And I continue from the "You'll need to create or join a Defra account for your business or organisation" page
 
-    # Needs nothing the real Defra ID cannot be given, so it runs in both modes.
-    # The stub only shows what it imitates: real mode is unverified until a
-    # real-mode run passes
     Scenario: Signing in again asks the next account too
       Given I have another Defra ID account as an individual
       And I sign in to Defra ID and am asked about my email address
@@ -253,12 +262,24 @@ Feature: Request to use journey
       Then I should be asked about my updated email address
       And nothing is selected on the updated email address page
 
-    # Needs an account with the email address of the quote, which only the stub
-    # can be given
-    @stub
-    Scenario: Signing in again with an account whose email address matches the quote goes straight on
-      Given I have a Defra ID account with the email address of my quote
-      And I sign in to Defra ID and am asked about my email address
+  Rule: Signing in again with an account that matches the quote
+    Background:
+      Given I have a Defra ID account as an individual
+      And I have a matching Defra ID account as an agent
+      And I have created a quote for Nature Restoration Levy with the email address of my matching Defra ID account
+
+      And I am on the review and amend quote details page for my quote
+      And I note the number of housing units
+      When I continue
+      Then I should see the levy amounts for my number of housing units
+      When I accept the levy amount
+      And I say the development is not an amendment
+      And I request to use the levy for "The business or organisation you work for"
+      And I continue from the "You'll need to create or join a Defra account for your business or organisation" page
+
+    Scenario: An account whose email address matches the quote goes straight on
+      Given I sign in to Defra ID and am asked about my email address
       When I choose to sign in again with a different email address
-      And I sign in to Defra ID with my matching account
-      Then I should be signed in and can enter my address
+      And I sign in to Defra ID with my matching account and am shown the organisation picker
+      And I choose "IVY HOUSEBUILDERS LIMITED" on the organisation picker
+      Then I should be signed in as "IVY HOUSEBUILDERS LIMITED" and can enter my address

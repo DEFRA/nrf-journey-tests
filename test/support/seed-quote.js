@@ -1,15 +1,30 @@
 import assert from 'node:assert/strict'
 import { baseUrl } from './base-url.js'
 import { findNotifyEmail } from './find-notify-email.js'
+import { invitedEmail } from './invited-email.js'
+import { ACCESS_PAGE_PATH } from '../page-objects/private-beta-signup.page.js'
 
-export const SEED_EMAIL = 'nrfjourneytests@gmail.com'
+export const SEED_EMAIL = invitedEmail
+
+const LPA_BROADLAND = 'Broadland District'
+const LPA_NORTH_NORFOLK = 'North Norfolk District'
+
+/**
+ * A boundary to seed a quote with, and the local planning authorities (LPAs)
+ * it overlaps, distinct and sorted, as the impact assessor's /boundary-lpas
+ * finds them against its lpa_boundaries fixture, which holds the real
+ * boundaries.
+ * @typedef {object} SeedBoundary
+ * @property {object} polygon - WGS84 GeoJSON polygon for the drawn boundary
+ * @property {string[]} lpaNames
+ */
 
 // A small WGS84 (lon/lat) triangle near Aylsham, Norfolk — the area the draw
 // journeys search for — that intersects a locally seeded EDP, so the boundary
 // check passes and the seeded quote looks like any EDP-intersecting one. The
 // check API rejects projected coordinates with coordinates_out_of_range, so
 // this must stay in WGS84 (verified against backend/src/routes/boundary.test.js).
-const POLYGON = {
+const SEED_POLYGON = {
   type: 'Polygon',
   coordinates: [
     [
@@ -21,19 +36,45 @@ const POLYGON = {
   ]
 }
 
-// A larger WGS84 triangle around the same area that fully contains POLYGON, so
+/** @type {SeedBoundary} */
+const SEED_BOUNDARY = { polygon: SEED_POLYGON, lpaNames: [LPA_BROADLAND] }
+
+// A WGS84 triangle about 2 km north of SEED_POLYGON that crosses the border of
+// Broadland and North Norfolk, inside the same EDP and clear of its excluded
+// areas, so its quote overlaps two LPAs.
+/** @type {SeedBoundary} */
+export const TWO_LPAS_BOUNDARY = {
+  lpaNames: [LPA_BROADLAND, LPA_NORTH_NORFOLK],
+  polygon: {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [1.254, 52.809],
+        [1.266, 52.809],
+        [1.26, 52.816],
+        [1.254, 52.809]
+      ]
+    ]
+  }
+}
+
+// A larger WGS84 triangle around the same area that fully contains SEED_POLYGON, so
 // it still intersects the seeded EDP but is not substantially the same land.
 // Used to seed a second quote whose boundary does not match the first.
-export const LARGER_POLYGON = {
-  type: 'Polygon',
-  coordinates: [
-    [
-      [1.24, 52.788],
-      [1.262, 52.788],
-      [1.251, 52.808],
-      [1.24, 52.788]
+/** @type {SeedBoundary} */
+export const LARGER_BOUNDARY = {
+  lpaNames: [LPA_BROADLAND],
+  polygon: {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [1.24, 52.788],
+        [1.262, 52.788],
+        [1.251, 52.808],
+        [1.24, 52.788]
+      ]
     ]
-  ]
+  }
 }
 
 // Drives the frontend's own routes over HTTP as far as /quote/check-your-answers
@@ -41,7 +82,21 @@ export const LARGER_POLYGON = {
 // with a drawn boundary, just without rendering pages. Returns the session
 // cookies so a caller can carry on over HTTP or hand them to a browser, plus
 // the helpers needed to keep posting.
-async function driveQuoteToCheckYourAnswers(polygon = POLYGON) {
+/**
+ * @typedef {object} QuoteOptions
+ * @property {SeedBoundary} [boundary] - the drawn boundary, if not the default
+ * @property {string} [email] - the email address the quote is created with
+ * @property {number} [housingUnits] - the number of housing units, 10 when not given
+ */
+
+/**
+ * @param {QuoteOptions} [options]
+ */
+async function driveQuoteToCheckYourAnswers({
+  boundary = SEED_BOUNDARY,
+  email = SEED_EMAIL,
+  housingUnits = 10
+} = {}) {
   const cookies = new Map()
 
   const storeCookies = (response) => {
@@ -64,12 +119,14 @@ async function driveQuoteToCheckYourAnswers(polygon = POLYGON) {
 
   // @hapi/crumb mints the CSRF token into a cookie and the hidden form field
   // on the first GET; both must be replayed on every subsequent POST.
-  const page = await request('/manage/what-would-you-like-to-do')
-  assert.equal(page.status, 200, 'Expected the start of the quote journey')
-  const csrfToken = (await page.text()).match(
+  // The private beta gate comes before every page, so the first GET is the
+  // access page, where an invited email address is entered for this session.
+  const accessPage = await request(ACCESS_PAGE_PATH)
+  assert.equal(accessPage.status, 200, 'Expected the private beta access page')
+  const csrfToken = (await accessPage.text()).match(
     /name="csrfToken" value="([^"]+)"/
   )?.[1]
-  assert.ok(csrfToken, 'No csrfToken found on the quote journey start page')
+  assert.ok(csrfToken, 'No csrfToken found on the private beta access page')
 
   const postForm = async (path, fields, description) => {
     const body = new URLSearchParams({ csrfToken, ...fields })
@@ -103,6 +160,24 @@ async function driveQuoteToCheckYourAnswers(polygon = POLYGON) {
     return response
   }
 
+  const access = await postForm(
+    ACCESS_PAGE_PATH,
+    { email: invitedEmail },
+    'the private beta access page'
+  )
+  assert.equal(
+    access.headers.get('location'),
+    '/manage/start-page',
+    `Expected ${invitedEmail} to be invited to the private beta. Add it to the invite list before seeding a quote.`
+  )
+
+  const journeyStart = await request('/manage/what-would-you-like-to-do')
+  assert.equal(
+    journeyStart.status,
+    200,
+    'Expected the start of the quote journey'
+  )
+
   await postForm(
     '/manage/what-would-you-like-to-do',
     {
@@ -116,18 +191,22 @@ async function driveQuoteToCheckYourAnswers(polygon = POLYGON) {
     'planning type'
   )
   await postForm('/quote/confirm-housing', { isHousing: 'yes' }, 'housing')
-  await postForm('/quote/unit-number', { housingUnits: '10' }, 'housing units')
+  await postForm(
+    '/quote/unit-number',
+    { housingUnits: String(housingUnits) },
+    'housing units'
+  )
   await postForm(
     '/quote/boundary-type',
     { boundaryEntryType: 'draw' },
     'boundary type'
   )
 
-  // The map's check API returns the boundary blob the save API expects
-  // verbatim — the same hand-off the draw map performs in the browser.
+  // The map's check API keeps its result in session; the save API then saves
+  // that result, the same hand-off the draw map performs in the browser.
   const check = await postJson(
     '/quote/draw-boundary/check',
-    { geometry: polygon },
+    { geometry: boundary.polygon },
     'the boundary check'
   )
   const boundaryGeojson = await check.json()
@@ -144,7 +223,7 @@ async function driveQuoteToCheckYourAnswers(polygon = POLYGON) {
       'content-type': 'application/json',
       'x-csrf-token': csrfToken
     },
-    body: JSON.stringify({ boundaryGeojson })
+    body: JSON.stringify({})
   })
   assert.equal(
     save.status,
@@ -157,7 +236,7 @@ async function driveQuoteToCheckYourAnswers(polygon = POLYGON) {
     `Expected the boundary save to lead to the email page, got ${save.headers.get('location') ?? ''}`
   )
 
-  await postForm('/quote/email', { email: SEED_EMAIL }, 'the email address')
+  await postForm('/quote/email', { email }, 'the email address')
 
   const checkYourAnswers = await request('/quote/check-your-answers')
   assert.equal(
@@ -173,17 +252,21 @@ async function driveQuoteToCheckYourAnswers(polygon = POLYGON) {
 // driveQuoteToCheckYourAnswers. The frontend adds the backend credentials
 // server-side, and the resulting quote is indistinguishable from a UI-created
 // one at the request-to-use stage. Leaves the world state the request-to-use
-// steps expect: submittedEmail, nrfReference, quoteSubmittedAt and
-// confirmationEmailBody (fetched from Notify, so NOTIFY_API_KEY is required).
-// Pass a polygon to give the quote a boundary other than the default.
+// steps expect: submittedEmail, nrfReference, quoteSubmittedAt,
+// confirmationEmailBody (fetched from Notify, so NOTIFY_API_KEY is required)
+// and quoteLpaNames, the LPAs the boundary overlaps.
+// Pass a boundary to give the quote one other than the default, an email
+// address to create it with one other than the default, or a number of housing
+// units.
 /**
  * @param {import('./world.js').PlaywrightWorld} world
- * @param {object} [polygon] - WGS84 GeoJSON polygon for the drawn boundary
+ * @param {QuoteOptions} [options]
  */
-async function seedQuoteViaFrontend(world, polygon) {
-  const { request, postForm } = await driveQuoteToCheckYourAnswers(polygon)
+async function seedQuoteViaFrontend(world, options = {}) {
+  const { request, postForm } = await driveQuoteToCheckYourAnswers(options)
 
-  world.submittedEmail = SEED_EMAIL
+  world.submittedEmail = options.email ?? SEED_EMAIL
+  world.quoteLpaNames = (options.boundary ?? SEED_BOUNDARY).lpaNames
   world.quoteSubmittedAt = new Date().toISOString()
   const submit = await postForm(
     '/quote/check-your-answers',

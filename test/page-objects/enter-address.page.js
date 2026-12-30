@@ -5,8 +5,8 @@ class EnterAddressPage extends Page {
     return super.open('/request-to-use/enter-address')
   }
 
-  get signOutLink() {
-    return this.page.getByRole('link', { name: 'Sign out' })
+  get signOutButton() {
+    return this.page.getByRole('button', { name: 'Sign out' })
   }
 
   // Who the signed-in user is acting for, shown only when Defra ID asked them
