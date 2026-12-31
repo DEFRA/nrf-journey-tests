@@ -121,7 +121,7 @@ docker compose build nrf-backend
 docker compose up -d \
   localstack redis postgres \
   cdp-uploader liquibase impact-assessor-migration \
-  edp-seed wwtw-seed nrf-impact-assessor nrf-backend defra-id-stub \
+  nrf-impact-assessor nrf-backend defra-id-stub \
   nrf-admin-frontend
 ```
 
