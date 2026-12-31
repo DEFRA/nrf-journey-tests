@@ -9,7 +9,6 @@
 # Services:
 #   - localstack            (s3, sqs, sns, dynamodb)
 #   - redis                 (nrf-frontend sessions)
-#   - mongodb               (nrf-impact-assessor document store)
 #   - postgres              (nrf-backend + nrf-impact-assessor databases)
 #   - liquibase             (nrf-backend schema migrations)
 #   - impact-assessor-migration (nrf-impact-assessor alembic migrations)
@@ -342,16 +341,6 @@ services:
       retries: 6
 
   ################################################################################
-  mongodb:
-    image: mongo:7
-    restart: always
-    healthcheck:
-      test: ['CMD', 'mongosh', '--eval', 'db.adminCommand("ping")']
-      interval: 5s
-      start_period: 10s
-      retries: 5
-
-  ################################################################################
   # Runs alembic migrations and loads the full reference data fixtures
   # (EDP boundaries, WWTW catchments, coefficient layers, lookup tables, etc.).
   # The nutrient assessment runner queries these layers directly — without them
@@ -405,7 +394,6 @@ services:
       - DB_DATABASE=nrf_impact
       - DB_IAM_AUTHENTICATION=false
       - DB_LOCAL_PASSWORD=password
-      - MONGO_URI=mongodb://mongodb:27017
       - AWS_ACCESS_KEY_ID=test
       - AWS_SECRET_ACCESS_KEY=test
       - AWS_REGION=eu-west-2
@@ -420,8 +408,6 @@ services:
       - API_TESTING_ENABLED=true
     depends_on:
       localstack:
-        condition: service_healthy
-      mongodb:
         condition: service_healthy
       impact-assessor-migration:
         condition: service_completed_successfully
