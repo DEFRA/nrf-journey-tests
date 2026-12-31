@@ -83,7 +83,7 @@ What the script does:
 2. `docker compose up --wait -d` — starts all services and waits for healthchecks to pass
 3. `DEFRA_ID_MODE=stub npm run test:e2e:debug` — runs Cucumber against `http://localhost:3000` (the nginx proxy), signing in through the defra-id-stub in a visible (headed) browser
 
-Services started: nrf-frontend, nrf-admin-frontend (sign-in off), nrf-backend, nrf-impact-assessor, postgres (+ liquibase migrations), mongodb (+ EDP seed), redis, localstack (AWS mock: S3, SQS, SNS), and cdp-uploader.
+Services started: nrf-frontend, nrf-admin-frontend (sign-in off), nrf-backend, nrf-impact-assessor, postgres (+ liquibase migrations), redis, localstack (AWS mock: S3, SQS, SNS), and cdp-uploader.
 
 **With specific image tags** (uses pre-built images instead of building from source):
 
@@ -119,9 +119,9 @@ git clone git@github.com:DEFRA/nrf-frontend.git ../nrf-frontend
 ```sh
 docker compose build nrf-backend
 docker compose up -d \
-  localstack redis postgres mongodb \
+  localstack redis postgres \
   cdp-uploader liquibase impact-assessor-migration \
-  edp-seed wwtw-seed nrf-impact-assessor nrf-backend defra-id-stub \
+  nrf-impact-assessor nrf-backend defra-id-stub \
   nrf-admin-frontend
 ```
 

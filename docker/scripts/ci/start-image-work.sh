@@ -38,7 +38,7 @@ pull_and_start_infra() {
     docker compose pull nrf-admin-frontend
   fi
   chmod +x docker/scripts/localstack/*.sh
-  docker compose up -d localstack redis postgres mongodb defra-id-stub cdp-uploader
+  docker compose up -d localstack redis postgres defra-id-stub cdp-uploader
 }
 
 export -f pull_and_start_infra
